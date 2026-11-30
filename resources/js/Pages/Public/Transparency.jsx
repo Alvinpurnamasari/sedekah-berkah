@@ -20,31 +20,38 @@ const dateFormat = (value) => {
     });
 };
 
-const summaryItems = (summary) => [
+const summaryItems = (summary = {}) => [
     {
-        label: 'Dana terkumpul',
+        label: 'Total Dana Terkumpul',
         value: rupiah(summary.donationTotal),
         icon: '💰',
+        description: 'Donasi yang sudah berhasil dibayarkan',
+        color: '#16845b',
+        background: '#e9f7ef',
     },
     {
-        label: 'Dana disalurkan',
+        label: 'Total Dana Disalurkan',
         value: rupiah(summary.distributedTotal),
         icon: '🤲',
+        description: 'Biaya penyaluran yang tercatat',
+        color: '#2875c7',
+        background: '#edf5ff',
     },
     {
-        label: 'Penerima manfaat',
+        label: 'Penerima Manfaat',
         value: `${Number(summary.beneficiaryTotal || 0).toLocaleString('id-ID')} orang`,
         icon: '👥',
+        description: 'Penerima dari laporan yang dipublikasikan',
+        color: '#9a6a16',
+        background: '#fff7e8',
     },
     {
-        label: 'Biaya tambahan',
+        label: 'Pengeluaran Tambahan',
         value: rupiah(summary.additionalExpenseTotal),
         icon: '📋',
-    },
-    {
-        label: 'Total penggunaan dana',
-        value: rupiah(summary.totalUse),
-        icon: '📊',
+        description: 'Pengeluaran tambahan yang disetujui',
+        color: '#7952b3',
+        background: '#f4efff',
     },
 ];
 
@@ -360,137 +367,168 @@ export default function Transparency({
                     maxWidth: 1240,
                 }}
             >
-                <div style={{ marginBottom: 28 }}>
+                <div
+    style={{
+        position: 'relative',
+        overflow: 'hidden',
+        padding: '38px 32px',
+        marginBottom: 32,
+        borderRadius: 22,
+        background: 'linear-gradient(120deg, #103d2b, #087747)',
+        color: '#fff',
+    }}
+>
+    <span
+        style={{
+            display: 'inline-block',
+            padding: '7px 13px',
+            borderRadius: 30,
+            background: 'rgba(255,255,255,0.14)',
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: 1,
+        }}
+    >
+        TRANSPARANSI SEDEKAH BERKAH
+    </span>
+
+    <h1
+        style={{
+            margin: '18px 0 10px',
+            fontSize: 'clamp(27px, 4vw, 38px)',
+            lineHeight: 1.2,
+            fontWeight: 800,
+        }}
+    >
+        Laporan Transparansi
+    </h1>
+
+    <p
+        style={{
+            maxWidth: 650,
+            margin: 0,
+            color: 'rgba(255,255,255,0.82)',
+            fontSize: 14,
+            lineHeight: 1.8,
+        }}
+    >
+        Transparansi pengelolaan dana sedekah, laporan penyaluran,
+        serta dokumentasi kegiatan untuk memastikan setiap amanah
+        tersampaikan dengan baik.
+    </p>
+</div>
+
+<section style={{ marginBottom: 42 }}>
+    <div
+        style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-end',
+            flexWrap: 'wrap',
+            gap: 12,
+            marginBottom: 18,
+        }}
+    >
+        <div>
+            <h2
+                style={{
+                    margin: '0 0 6px',
+                    color: '#193b2b',
+                    fontSize: 21,
+                    fontWeight: 750,
+                }}
+            >
+                Ringkasan Keuangan
+            </h2>
+
+            <p
+                className="muted"
+                style={{ margin: 0, fontSize: 13 }}
+            >
+                Ikhtisar dana dan hasil penyaluran yang telah tercatat.
+            </p>
+        </div>
+    </div>
+
+    <div
+        style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
+            gap: 16,
+        }}
+    >
+        {summaryItems(summary).map((item) => (
+            <div
+                key={item.label}
+                style={{
+                    padding: 21,
+                    borderRadius: 17,
+                    border: '1px solid #e8eee9',
+                    background: '#fff',
+                    boxShadow: '0 5px 22px rgba(25,70,45,0.05)',
+                    minWidth: 0,
+                }}
+            >
+                <div
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 11,
+                        marginBottom: 19,
+                    }}
+                >
+                    <div
+                        style={{
+                            width: 43,
+                            height: 43,
+                            flexShrink: 0,
+                            display: 'grid',
+                            placeItems: 'center',
+                            borderRadius: 13,
+                            background: item.background,
+                            fontSize: 21,
+                        }}
+                    >
+                        {item.icon}
+                    </div>
+
                     <span
                         style={{
-                            display: 'inline-block',
-                            color: '#087747',
-                            background: '#e9f6ee',
-                            padding: '7px 13px',
-                            borderRadius: 20,
-                            fontSize: 12,
-                            fontWeight: 700,
-                            marginBottom: 12,
+                            color: '#66776d',
+                            fontSize: 13,
+                            fontWeight: 600,
                         }}
                     >
-                        TRANSPARANSI SEDEKAH BERKAH
+                        {item.label}
                     </span>
-
-                    <h1
-                        style={{
-                            color: '#193b2b',
-                            fontSize: 'clamp(26px, 4vw, 34px)',
-                            margin: '0 0 9px',
-                            fontWeight: 750,
-                        }}
-                    >
-                        Laporan Transparansi
-                    </h1>
-
-                    <p
-                        className="muted"
-                        style={{
-                            margin: 0,
-                            maxWidth: 700,
-                            lineHeight: 1.7,
-                        }}
-                    >
-                        Pantau dana yang terkumpul, penyaluran bantuan,
-                        serta dokumentasi kegiatan Sedekah Berkah secara
-                        terbuka dan transparan.
-                    </p>
                 </div>
 
-                <section style={{ marginBottom: 42 }}>
-                    <div
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 10,
-                            marginBottom: 17,
-                        }}
-                    >
-                        <span style={{ fontSize: 21 }}>📊</span>
-                        <h2
-                            style={{
-                                margin: 0,
-                                fontSize: 20,
-                                color: '#243b30',
-                            }}
-                        >
-                            Ringkasan Dana
-                        </h2>
-                    </div>
+                <strong
+                    style={{
+                        display: 'block',
+                        color: item.color,
+                        fontSize: 'clamp(18px, 2vw, 23px)',
+                        lineHeight: 1.4,
+                        overflowWrap: 'anywhere',
+                    }}
+                >
+                    {item.value}
+                </strong>
 
-                    <div
-                        style={{
-                            display: 'grid',
-                            gridTemplateColumns:
-                                'repeat(auto-fit, minmax(195px, 1fr))',
-                            gap: 16,
-                        }}
-                    >
-                        {summaryItems(summary).map((item) => (
-                            <div
-                                key={item.label}
-                                style={{
-                                    padding: 20,
-                                    borderRadius: 16,
-                                    border: '1px solid #e8eee9',
-                                    background:
-                                        'linear-gradient(145deg, #ffffff, #f7fbf8)',
-                                    boxShadow:
-                                        '0 6px 22px rgba(25, 70, 45, 0.045)',
-                                }}
-                            >
-                                <div
-                                    style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 10,
-                                        marginBottom: 13,
-                                    }}
-                                >
-                                    <span
-                                        style={{
-                                            width: 38,
-                                            height: 38,
-                                            display: 'grid',
-                                            placeItems: 'center',
-                                            borderRadius: 12,
-                                            background: '#e9f6ee',
-                                            fontSize: 19,
-                                        }}
-                                    >
-                                        {item.icon}
-                                    </span>
-
-                                    <span
-                                        style={{
-                                            color: '#718078',
-                                            fontSize: 13,
-                                        }}
-                                    >
-                                        {item.label}
-                                    </span>
-                                </div>
-
-                                <strong
-                                    style={{
-                                        display: 'block',
-                                        color: '#193b2b',
-                                        fontSize: 20,
-                                        lineHeight: 1.4,
-                                        overflowWrap: 'anywhere',
-                                    }}
-                                >
-                                    {item.value}
-                                </strong>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
+                <p
+                    style={{
+                        margin: '9px 0 0',
+                        color: '#89958e',
+                        fontSize: 12,
+                        lineHeight: 1.5,
+                    }}
+                >
+                    {item.description}
+                </p>
+            </div>
+        ))}
+    </div>
+</section>
                 <section style={{ marginBottom: 42 }}>
                     <div style={{ marginBottom: 18 }}>
                         <h2
