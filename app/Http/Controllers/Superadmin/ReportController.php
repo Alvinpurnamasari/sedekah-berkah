@@ -14,6 +14,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Font;
+use Illuminate\Support\Facades\Log;
 
 class ReportController extends Controller
 {
@@ -222,132 +223,183 @@ class ReportController extends Controller
         return $pdf->download('laporan-sedekah-berkah.pdf');
     }
 
-    public function exportExcel(Request $request)
-    {
-        $filters = $this->filters($request);
+   
+public function exportExcel(Request $request)
+{
+    $filters = $this->filters($request);
 
-        $selectedCampaign = $filters['campaign_id']
-            ? Campaign::find($filters['campaign_id'])
-            : null;
+    $selectedCampaign = $filters['campaign_id']
+        ? Campaign::find($filters['campaign_id'])
+        : null;
 
-        $generatedAt = now()->format('d-m-Y H:i:s');
+    $generatedAt = now()->format('d-m-Y H:i:s');
 
-        $spreadsheet = new Spreadsheet();
+    $spreadsheet = new Spreadsheet();
 
-        $sheets = [
+    $sheets = [
+        [
+            'title' => 'Data Riil',
+            'simulated' => false,
+        ],
+        [
+            'title' => 'Data Simulasi',
+            'simulated' => true,
+        ],
+    ];
+
+    foreach ($sheets as $index => $sheetData) {
+        $sheet = $index === 0
+            ? $spreadsheet->getActiveSheet()
+            : $spreadsheet->createSheet();
+
+        $sheet->setTitle($sheetData['title']);
+
+        $sheet->fromArray([
+            ['LAPORAN SEDEKAH BERKAH'],
+            ['Jenis Data', $sheetData['simulated'] ? 'SIMULASI' : 'RIIL'],
+            ['Filter Program', $selectedCampaign?->title ?? 'Semua Program'],
+            ['Periode Mulai', $filters['start_date'] ?: '-'],
+            ['Periode Selesai', $filters['end_date'] ?: '-'],
+            ['Dibuat Pada', $generatedAt],
+            [],
             [
-                'title' => 'Data Riil',
-                'simulated' => false,
+                'JENIS',
+                'TANGGAL',
+                'KODE / NAMA',
+                'PROGRAM',
+                'KETERANGAN',
+                'DONASI POKOK',
+                'DUKUNGAN OPERASIONAL',
+                'NOMINAL TOTAL',
+                'STATUS',
             ],
-            [
-                'title' => 'Data Simulasi',
-                'simulated' => true,
-            ],
-        ];
+        ], null, 'A1');
 
-        foreach ($sheets as $index => $sheetData) {
-            $sheet = $index === 0
-                ? $spreadsheet->getActiveSheet()
-                : $spreadsheet->createSheet();
+        // Header berada di baris 8, data dimulai dari baris 9.
+        $row = 9;
+        $simulated = $sheetData['simulated'];
 
-            $sheet->setTitle($sheetData['title']);
+        // Data donasi
+        foreach ($this->donationQuery($filters, $simulated)->get() as $item) {
+            $principal = (int) $item->donation_amount;
+            $operational = (int) $item->operational_support;
 
-            $sheet->fromArray([
-                ['LAPORAN SEDEKAH BERKAH'],
-                ['Jenis Data', $sheetData['simulated'] ? 'SIMULASI' : 'RIIL'],
-                ['Filter Program', $selectedCampaign?->title ?? 'Semua Program'],
-                ['Periode Mulai', $filters['start_date'] ?: '-'],
-                ['Periode Selesai', $filters['end_date'] ?: '-'],
-                ['Dibuat Pada', $generatedAt],
-                [],
-                [
-                    'JENIS',
-                    'TANGGAL',
-                    'KODE / NAMA',
-                    'PROGRAM',
-                    'KETERANGAN',
-                    'DONASI POKOK',
-                    'DUKUNGAN OPERASIONAL',
-                    'NOMINAL TOTAL',
-                    'STATUS',
-                ],
-            ], null, 'A1');
-            
-            $row = 9;
-            $simulated = $sheetData['simulated'];
-
-            foreach ($this->donationQuery($filters, $simulated)->get() as $item) {
-                $principal = (int) $item->donation_amount;
-                $operational = (int) $item->operational_support;
-            
-                $sheet->fromArray([[
-                    'Donasi',
-                    optional($item->created_at)->format('Y-m-d'),
-                    $item->donation_code,
-                    $item->campaign?->title ?? '-',
-                    'Donasi dari ' . ($item->is_anonymous ? 'Hamba Allah' : $item->donor_name),
-                    $principal,
-                    $operational,
-                    $principal + $operational,
-                    $item->payment_status,
-                ]], null, 'A' . $row++);
-            }
-
-            foreach ($this->distributionQuery($filters, $simulated)->get() as $item) {
-                $sheet->fromArray([[
-                    'Penyaluran',
-                    optional($item->distribution_date)->format('Y-m-d'),
-                    $item->title,
-                    $item->campaign?->title ?? '-',
-                    $item->location,
-                    0,
-                    0,
-                    $item->status === 'completed' ? (int) $item->total_cost : 0,
-                    $item->report_status,
-                ]], null, 'A' . $row++);
-            }
-
-            foreach ($this->expenseQuery($filters, $simulated)->get() as $item) {
-                $sheet->fromArray([[
-                    'Pengeluaran Tambahan',
-                    optional($item->created_at)->format('Y-m-d'),
-                    $item->expense_category,
-                    $item->campaign?->title ?? '-',
-                    $item->description,
-                    0,
-                    0,
-                    (int) $item->amount,
-                    $item->approval_status,
-                ]], null, 'A' . $row++);
-            }
-
-            $sheet->getStyle('A1:I1')->getFont()->setBold(true)->setSize(16);
-            $sheet->getStyle('A9:I9')->getFont()->setBold(true);
-
-            $sheet->getStyle('A9:I9')->getFill()
-                ->setFillType(Fill::FILL_SOLID)
-                ->getStartColor()->setRGB('DCEFE3');
-
-            $sheet->getStyle('F10:H' . max(10, $row - 1))
-                ->getNumberFormat()
-                ->setFormatCode('"Rp" #,##0');
-
-            foreach (range('A', 'I') as $column) {
-                $sheet->getColumnDimension($column)->setAutoSize(true);
-            }
-
-            $sheet->freezePane('A10');
-            $sheet->setAutoFilter('A9:I' . max(9, $row - 1));
+            $sheet->fromArray([[
+                'Donasi',
+                optional($item->created_at)->format('Y-m-d'),
+                $item->donation_code,
+                $item->campaign?->title ?? '-',
+                'Donasi dari ' . ($item->is_anonymous ? 'Hamba Allah' : $item->donor_name),
+                $principal,
+                $operational,
+                $principal + $operational,
+                $item->payment_status,
+            ]], null, 'A' . $row++);
         }
 
-        $spreadsheet->setActiveSheetIndex(0);
+        // Data penyaluran
+        foreach ($this->distributionQuery($filters, $simulated)->get() as $item) {
+            $sheet->fromArray([[
+                'Penyaluran',
+                optional($item->distribution_date)->format('Y-m-d'),
+                $item->title,
+                $item->campaign?->title ?? '-',
+                $item->location,
+                0,
+                0,
+                $item->status === 'completed' ? (int) $item->total_cost : 0,
+                $item->report_status,
+            ]], null, 'A' . $row++);
+        }
 
-        return response()->streamDownload(function () use ($spreadsheet) {
-            $writer = new Xlsx($spreadsheet);
-            $writer->save('php://output');
-            $spreadsheet->disconnectWorksheets();
-        }, 'laporan-sedekah-berkah.xlsx', [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ]);
+        // Data pengeluaran tambahan
+        foreach ($this->expenseQuery($filters, $simulated)->get() as $item) {
+            $sheet->fromArray([[
+                'Pengeluaran Tambahan',
+                optional($item->created_at)->format('Y-m-d'),
+                $item->expense_category,
+                $item->campaign?->title ?? '-',
+                $item->description,
+                0,
+                0,
+                (int) $item->amount,
+                $item->approval_status,
+            ]], null, 'A' . $row++);
+        }
+
+        // Format judul
+        $sheet->getStyle('A1:I1')
+            ->getFont()
+            ->setBold(true)
+            ->setSize(16);
+
+        // Format header tabel pada baris 8
+        $sheet->getStyle('A8:I8')->getFont()->setBold(true);
+
+        $sheet->getStyle('A8:I8')->getFill()
+            ->setFillType(Fill::FILL_SOLID)
+            ->getStartColor()
+            ->setRGB('DCEFE3');
+
+        // Format nominal mulai baris 9
+        $sheet->getStyle('F9:H' . max(9, $row - 1))
+            ->getNumberFormat()
+            ->setFormatCode('"Rp" #,##0');
+
+        // Lebar kolom otomatis
+        foreach (range('A', 'I') as $column) {
+            $sheet->getColumnDimension($column)->setAutoSize(true);
+        }
+
+        // Bekukan baris informasi dan header
+        $sheet->freezePane('A9');
+
+        // Filter dimulai dari baris header
+        $sheet->setAutoFilter('A8:I' . max(8, $row - 1));
     }
+
+    $spreadsheet->setActiveSheetIndex(0);
+
+    // Buat file Excel sementara sebelum dikirim ke browser.
+    $tempPath = tempnam(sys_get_temp_dir(), 'sedekah-berkah-');
+
+    try {
+        $writer = new Xlsx($spreadsheet);
+        $writer->save($tempPath);
+
+        $firstBytes = file_get_contents($tempPath, false, null, 0, 4);
+
+        Log::info('Pemeriksaan file Excel sebelum download', [
+            'temp_path' => $tempPath,
+            'first_bytes' => bin2hex($firstBytes),
+            'file_size' => filesize($tempPath),
+        ]);
+
+        $spreadsheet->disconnectWorksheets();
+
+      // Bersihkan output buffer agar tidak ada karakter tambahan
+// sebelum file Excel dikirim ke browser.
+while (ob_get_level() > 0) {
+    ob_end_clean();
+}
+
+return response()->download(
+    $tempPath,
+    'laporan-sedekah-berkah.xlsx',
+    [
+        'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Cache-Control' => 'max-age=0, must-revalidate',
+        'Pragma' => 'public',
+    ]
+)->deleteFileAfterSend(true);
+
+    } catch (\Throwable $e) {
+        if (is_file($tempPath)) {
+            @unlink($tempPath);
+        }
+
+        throw $e;
+    }
+}
+
 }
