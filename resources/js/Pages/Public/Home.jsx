@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, usePage, router } from '@inertiajs/react';
 import '../../../css/home.css';
 
 const programs = [
@@ -29,8 +29,11 @@ const rupiah = (n) => new Intl.NumberFormat('id-ID').format(n);
 export default function Home() {
     const [amount, setAmount] = useState(10000);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
     const { url, props } = usePage();
+    const authUser = props.auth?.user ?? null;
+    const isLoggedIn = Boolean(authUser);
     const currentPath = url.split('?')[0];
     const organization = props.organization || {};
 
@@ -118,13 +121,46 @@ export default function Home() {
                     </nav>
 
                     <div className="sb-nav-actions">
-                        <Link href="/login" className="sb-login">
-                            Login
-                        </Link>
-                        <a href="#sedekah" className="sb-button sb-nav-donate">
-                            Sedekah
-                        </a>
-                    </div>
+    {isLoggedIn ? (
+        <div className="sb-profile-dropdown">
+            <button
+                type="button"
+                className="sb-profile-trigger"
+                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+                aria-expanded={profileMenuOpen}
+            >
+                ♙ {authUser.name || 'Profil Saya'}
+                
+            </button>
+
+            {profileMenuOpen && (
+                <div className="sb-profile-menu">
+                    <Link
+                        href="/akun"
+                        onClick={() => setProfileMenuOpen(false)}
+                    >
+                        Dashboard Pensedekah
+                    </Link>
+
+                    <button
+                        type="button"
+                        onClick={() => router.post('/logout')}
+                    >
+                        Keluar
+                    </button>
+                </div>
+            )}
+        </div>
+    ) : (
+        <Link href="/login" className="sb-login">
+            Login
+        </Link>
+    )}
+
+    <a href="#sedekah" className="sb-button sb-nav-donate">
+        Sedekah
+    </a>
+</div>
                 </div>
             </header>
 
@@ -426,7 +462,15 @@ export default function Home() {
                 <a href="#program"><span>▦</span>Program</a>
                 <a href="#sedekah" className="bottom-donate"><span>♥</span>Sedekah</a>
                 <Link href="/transparansi"><span>◈</span>Laporan</Link>
-                <Link href="/login"><span>♙</span>Akun</Link>
+                {isLoggedIn ? (
+                    <Link href="/akun/profil">
+                        <span>♙</span>Profil
+                    </Link>
+                ) : (
+                    <Link href="/login">
+                        <span>♙</span>Akun
+                    </Link>
+                )}
             </nav>
         </div>
     </>;

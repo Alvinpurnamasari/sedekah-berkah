@@ -991,3 +991,65 @@
     border-radius: 8px;
     flex-shrink: 0;
 }
+.sb-profile-link {
+    font-weight: 600;
+    color: #176b49;
+    text-decoration: none;
+}
+
+.sb-nav-actions .sb-login {
+    cursor: pointer;
+}
+.sb-profile-dropdown {
+    position: relative;
+}
+
+.sb-profile-trigger {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border: none;
+    background: transparent;
+    color: #176b49;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sb-profile-menu {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1000;
+    min-width: 210px;
+    padding: 8px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+}
+
+.sb-profile-menu a,
+.sb-profile-menu button {
+    display: block;
+    width: 100%;
+    padding: 11px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #26352e;
+    text-align: left;
+    text-decoration: none;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.sb-profile-menu a:hover,
+.sb-profile-menu button:hover {
+    background: #edf6f0;
+    color: #176b49;
+}
+
+.sb-profile-menu button {
+    color: #dc2626;
+}
