@@ -1,11 +1,16 @@
 
 import React, { useState } from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import { Head, Link, usePage, router } from '@inertiajs/react';
 import '../../css/home.css';
 
 export default function PublicLayout({ children }) {
     const [menuOpen, setMenuOpen] = useState(false);
+    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
     const { url, props } = usePage();
+
+    const authUser = props.auth?.user ?? null;
+    const isLoggedIn = Boolean(authUser);
 
     const currentPath = url.split('?')[0];
     const organization = props.organization || {};
@@ -23,7 +28,8 @@ export default function PublicLayout({ children }) {
 
     const isActive = (path) => {
         if (path === '/program') {
-            return currentPath === '/program' || currentPath.startsWith('/program/');
+            return currentPath === '/program' ||
+                currentPath.startsWith('/program/');
         }
 
         return currentPath === path;
@@ -85,7 +91,6 @@ export default function PublicLayout({ children }) {
 
                         <a
                             href="/#tentang"
-                            className={url.includes('#tentang') ? 'active' : ''}
                             onClick={() => setMenuOpen(false)}
                         >
                             Tentang Kami
@@ -93,10 +98,52 @@ export default function PublicLayout({ children }) {
                     </nav>
 
                     <div className="sb-nav-actions">
-                        <Link href="/login" className="sb-login">
-                            Login
-                        </Link>
-                        <Link href="/#sedekah" className="sb-button sb-nav-donate">
+                        {isLoggedIn ? (
+                            <div className="sb-profile-dropdown">
+                                <button
+                                    type="button"
+                                    className="sb-profile-trigger"
+                                    onClick={() =>
+                                        setProfileMenuOpen(!profileMenuOpen)
+                                    }
+                                    aria-expanded={profileMenuOpen}
+                                >
+                                    ♙ {authUser.name || 'Profil Saya'}
+                                
+                                </button>
+
+                                {profileMenuOpen && (
+                                    <div className="sb-profile-menu">
+                                        <Link
+                                            href="/akun"
+                                            onClick={() =>
+                                                setProfileMenuOpen(false)
+                                            }
+                                        >
+                                            Dashboard Pensedekah
+                                        </Link>
+
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.post('/logout')
+                                            }
+                                        >
+                                            Keluar
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        ) : (
+                            <Link href="/login" className="sb-login">
+                                Login
+                            </Link>
+                        )}
+
+                        <Link
+                            href="/#sedekah"
+                            className="sb-button sb-nav-donate"
+                        >
                             Sedekah
                         </Link>
                     </div>
@@ -115,9 +162,15 @@ export default function PublicLayout({ children }) {
 
                         <div>
                             <h4>Program</h4>
-                            <Link href="/program/jumat-berkah">Jumat Berkah</Link>
-                            <Link href="/program/subuh-berkah">Subuh Berkah</Link>
-                            <Link href="/program/sedekah-jalanan">Sedekah Jalanan</Link>
+                            <Link href="/program/jumat-berkah">
+                                Jumat Berkah
+                            </Link>
+                            <Link href="/program/subuh-berkah">
+                                Subuh Berkah
+                            </Link>
+                            <Link href="/program/sedekah-jalanan">
+                                Sedekah Jalanan
+                            </Link>
                         </div>
 
                         <div>
@@ -135,9 +188,11 @@ export default function PublicLayout({ children }) {
                                 <span>{organization.organization_phone}</span>
                             )}
 
-                            <span>
-                                Admin · <Link href="/login">Masuk</Link>
-                            </span>
+                            {!isLoggedIn && (
+                                <span>
+                                    Admin · <Link href="/login">Masuk</Link>
+                                </span>
+                            )}
                         </div>
                     </div>
 
@@ -151,18 +206,28 @@ export default function PublicLayout({ children }) {
                 <Link href="/">
                     <span>⌂</span>Beranda
                 </Link>
+
                 <Link href="/program">
                     <span>▦</span>Program
                 </Link>
+
                 <Link href="/#sedekah" className="bottom-donate">
                     <span>♥</span>Sedekah
                 </Link>
+
                 <Link href="/transparansi">
                     <span>◈</span>Laporan
                 </Link>
-                <Link href="/login">
-                    <span>♙</span>Akun
-                </Link>
+
+                {isLoggedIn ? (
+                    <Link href="/akun/profil">
+                        <span>♙</span>Profil
+                    </Link>
+                ) : (
+                    <Link href="/login">
+                        <span>♙</span>Akun
+                    </Link>
+                )}
             </nav>
         </div>
     );

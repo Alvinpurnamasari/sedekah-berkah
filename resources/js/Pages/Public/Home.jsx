@@ -143,6 +143,7 @@ export default function Home() {
                     </Link>
 
                     <button
+                    
                         type="button"
                         onClick={() => router.post('/logout')}
                     >
