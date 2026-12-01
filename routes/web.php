@@ -720,6 +720,10 @@ Route::middleware('role:superadmin')->prefix('superadmin')->name('superadmin.')-
             'showSuperadmin',
         ])->name('documents.show');
         
+    Route::patch(
+            '/penyaluran/{id}/dokumentasi/{documentId}/visibility',
+            [DistributionController::class, 'toggleDocumentVisibility']
+        )->name('distributions.documents.visibility');
     });
 
 });

@@ -409,7 +409,7 @@ public function uploadDocument(Request $request, string $id)
             ->withInput();
     }
 
-    $filePath = $file->store('distribution-documents', 'public');
+    $filePath = $file->store('distribution-documents', 'local');
 
     try {
         DB::transaction(function () use (
@@ -449,7 +449,7 @@ public function uploadDocument(Request $request, string $id)
             ]);
         });
     } catch (\Throwable $e) {
-        Storage::disk('public')->delete($filePath);
+        Storage::disk('local')->delete($filePath);
         throw $e;
     }
 
@@ -511,6 +511,8 @@ public function uploadDocument(Request $request, string $id)
             ]);
         });
 
+        // Hapus file dari penyimpanan privat maupun penyimpanan lama.
+        Storage::disk('local')->delete($document->file_path);
         Storage::disk('public')->delete($document->file_path);
 
         return redirect()

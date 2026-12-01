@@ -1057,7 +1057,7 @@ export default function Show({
                 >
                     {document.file_type === 'video' ? (
                         <video
-                            src={`/storage/${document.file_path}`}
+                            src={`/superadmin/dokumentasi/${document.id}`}
                             controls
                             preload="metadata"
                             style={{
@@ -1072,12 +1072,12 @@ export default function Show({
                         </video>
                     ) : (
                         <a
-                            href={`/storage/${document.file_path}`}
+                            href={`/superadmin/dokumentasi/${document.id}`}
                             target="_blank"
                             rel="noreferrer"
                         >
                             <img
-                                src={`/storage/${document.file_path}`}
+                                src={`/superadmin/dokumentasi/${document.id}`}
                                 alt={document.caption || 'Dokumentasi penyaluran'}
                                 style={{
                                     width: '100%',

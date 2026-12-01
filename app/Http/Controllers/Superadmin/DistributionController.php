@@ -589,7 +589,7 @@ public function uploadDocument(Request $request, string $id)
 
     $filePath = $file->store(
         'distribution-documents',
-        'public'
+        'local'
     );
 
     try {
@@ -630,7 +630,7 @@ public function uploadDocument(Request $request, string $id)
             ]);
         });
     } catch (\Throwable $e) {
-        Storage::disk('public')->delete($filePath);
+        Storage::disk('local')->delete($filePath);
         throw $e;
     }
 
@@ -669,11 +669,75 @@ public function deleteDocument(string $id, int $documentId)
         ]);
     });
 
+   // Hapus file dari penyimpanan privat maupun penyimpanan lama.
+    Storage::disk('local')->delete($document->file_path);
     Storage::disk('public')->delete($document->file_path);
 
     return redirect()
         ->route('superadmin.distributions.show', $id)
         ->with('success', 'Dokumentasi berhasil dihapus.');
+}
+
+
+public function toggleDocumentVisibility(string $id, int $documentId)
+{
+    DB::transaction(function () use ($id, $documentId) {
+        $document = DB::table('distribution_documents')
+            ->where('id', $documentId)
+            ->where('distribution_id', $id)
+            ->first();
+
+        abort_if(!$document, 404);
+
+        $distribution = DB::table('distributions')
+            ->where('id', $id)
+            ->first();
+
+        abort_if(!$distribution, 404);
+
+        $makePublic = !(bool) $document->is_public;
+
+        // Dokumentasi hanya boleh dipublikasikan
+        // jika laporan sudah disetujui dan diterbitkan.
+        if ($makePublic) {
+            abort_if(
+                $distribution->status !== 'completed' ||
+                $distribution->report_status !== 'approved' ||
+                !(bool) $distribution->is_published ||
+                (bool) $distribution->is_simulated,
+                403,
+                'Dokumentasi hanya dapat dipublikasikan dari laporan nyata yang sudah disetujui dan diterbitkan.'
+            );
+        }
+
+        DB::table('distribution_documents')
+            ->where('id', $documentId)
+            ->update([
+                'is_public' => $makePublic,
+                'updated_at' => now(),
+            ]);
+
+        DB::table('audit_logs')->insert([
+            'user_id' => auth()->id(),
+            'action' => $makePublic
+                ? 'distribution_document_published'
+                : 'distribution_document_made_private',
+            'entity_type' => 'distribution',
+            'entity_id' => $id,
+            'metadata' => json_encode([
+                'document_id' => $documentId,
+                'is_public' => $makePublic,
+                'actor' => 'superadmin',
+            ]),
+            'ip_address' => request()->ip(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    });
+
+    return redirect()
+        ->route('superadmin.distributions.show', $id)
+        ->with('success', 'Status publikasi dokumentasi berhasil diperbarui.');
 }
 
 public function approveReport(string $id)
