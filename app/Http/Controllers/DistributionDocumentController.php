@@ -74,16 +74,26 @@ class DistributionDocumentController extends Controller
      */
     private function fileResponse(string $filePath)
     {
-        // Dokumentasi baru disimpan di disk local.
+        $disk = null;
+    
         if (Storage::disk('local')->exists($filePath)) {
-            return Storage::disk('local')->response($filePath);
+            $disk = Storage::disk('local');
+        } elseif (Storage::disk('public')->exists($filePath)) {
+            $disk = Storage::disk('public');
         }
-
-        // Dukungan sementara untuk dokumentasi lama.
-        if (Storage::disk('public')->exists($filePath)) {
-            return Storage::disk('public')->response($filePath);
+    
+        abort_if(!$disk, 404);
+    
+        $path = $disk->path($filePath);
+    
+        while (ob_get_level() > 0) {
+            ob_end_clean();
         }
-
-        abort(404);
+    
+        return response()->file($path, [
+            'Content-Type' => $disk->mimeType($filePath),
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

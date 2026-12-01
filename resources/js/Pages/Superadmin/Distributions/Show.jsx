@@ -1101,6 +1101,49 @@ export default function Show({
                         }}>
                             {document.document_date || 'Tanggal tidak dicantumkan'}
                         </p>
+                        <div style={{
+                            marginTop: 10,
+                            padding: '7px 10px',
+                            borderRadius: 7,
+                            background: document.is_public ? '#dcfce7' : '#f1f5f9',
+                            color: document.is_public ? '#166534' : '#475569',
+                            fontSize: 12,
+                            fontWeight: 600,
+                        }}>
+                            {document.is_public ? 'Publik' : 'Privat'}
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const action = document.is_public
+                                    ? 'menjadikan dokumentasi ini privat'
+                                    : 'mempublikasikan dokumentasi ini';
+
+                                if (window.confirm(`Apakah kamu yakin ingin ${action}?`)) {
+                                    router.patch(
+                                        `/superadmin/penyaluran/${distribution.id}/dokumentasi/${document.id}/visibility`,
+                                        {},
+                                        {
+                                            preserveScroll: true,
+                                        }
+                                    );
+                                }
+                            }}
+                            style={{
+                                marginTop: 10,
+                                padding: '9px 12px',
+                                background: document.is_public ? '#fef3c7' : '#dcfce7',
+                                color: document.is_public ? '#92400e' : '#166534',
+                                border: 'none',
+                                borderRadius: 7,
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                                width: '100%',
+                            }}
+                        >
+                            {document.is_public ? 'Jadikan Privat' : 'Publikasikan'}
+                        </button>
                         <button
                             type="button"
                             onClick={() => {
