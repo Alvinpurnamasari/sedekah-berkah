@@ -568,7 +568,7 @@ export default function Show({
                                 >
                                     {document.file_type === 'video' ? (
                                         <video
-                                            src={`/storage/${document.file_path}`}
+                                            src={`/admin/penyaluran/dokumentasi/${document.id}`}
                                             controls
                                             preload="metadata"
                                             style={{
@@ -582,12 +582,12 @@ export default function Show({
                                         </video>
                                     ) : (
                                         <a
-                                            href={`/storage/${document.file_path}`}
+                                            href={`/admin/penyaluran/dokumentasi/${document.id}`}
                                             target="_blank"
                                             rel="noreferrer"
                                         >
                                             <img
-                                                src={`/storage/${document.file_path}`}
+                                                src={`/admin/penyaluran/dokumentasi/${document.id}`}
                                                 alt={
                                                     document.caption ||
                                                     'Dokumentasi penyaluran'
@@ -607,7 +607,7 @@ export default function Show({
 
                                         <div className="ad-dist-photo-actions">
                                             <a
-                                                href={`/storage/${document.file_path}`}
+                                                href={`/admin/penyaluran/dokumentasi/${document.id}`}
                                                 target="_blank"
                                                 rel="noreferrer"
                                             >

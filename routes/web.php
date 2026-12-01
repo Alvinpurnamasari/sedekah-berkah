@@ -23,6 +23,7 @@ use App\Http\Controllers\Superadmin\SettingsController;
 use App\Http\Controllers\Superadmin\GatewayFeeController;
 use App\Http\Controllers\Pensedekah\DashboardController;
 use App\Http\Controllers\DonationController;
+use App\Http\Controllers\DistributionDocumentController;
 
 Route::get('/', fn () => Inertia::render('Public/Home'))
     ->name('home');
@@ -106,6 +107,12 @@ Route::get('/transparansi', [
     \App\Http\Controllers\PublicTransparencyController::class,
     'index',
 ])->name('transparency');
+
+Route::get('/dokumentasi/{id}', [
+    DistributionDocumentController::class,
+    'showPublic',
+])->name('documents.public');
+
 
 // Halaman login dan pendaftaran
 Route::middleware('guest')->group(function () {
@@ -386,6 +393,11 @@ Route::middleware('role:admin')
 
             Route::post('/{id}/ajukan-laporan', [AdminDistributionController::class, 'submitReport'])
                 ->name('submit-report');
+            
+            Route::get('/dokumentasi/{documentId}', [
+                    DistributionDocumentController::class,
+                    'showAdmin',
+                ])->name('documents.show');
 
         });
 
@@ -570,10 +582,10 @@ Route::middleware('role:superadmin')->prefix('superadmin')->name('superadmin.')-
         ])->name('transactions.reject-proof');
 
         // Rekonsiliasi transaksi
-Route::get('/rekonsiliasi', [
-    \App\Http\Controllers\Superadmin\ReconciliationController::class,
-    'index'
-])->name('reconciliation.index');
+    Route::get('/rekonsiliasi', [
+        \App\Http\Controllers\Superadmin\ReconciliationController::class,
+        'index'
+    ])->name('reconciliation.index');
 
     Route::get('/penyaluran', [DistributionController::class, 'index'])
         ->name('distributions.index');
@@ -702,6 +714,11 @@ Route::get('/rekonsiliasi', [
     
     Route::put('/pengaturan', [SettingsController::class, 'update'])
         ->name('settings.update');
+
+    Route::get('/dokumentasi/{documentId}', [
+            DistributionDocumentController::class,
+            'showSuperadmin',
+        ])->name('documents.show');
         
     });
 
