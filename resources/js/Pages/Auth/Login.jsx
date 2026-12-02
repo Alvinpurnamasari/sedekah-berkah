@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
+import PublicLayout from '../../Components/PublicLayout';
 
 export default function Login({ redirect = '' }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -16,128 +17,209 @@ export default function Login({ redirect = '' }) {
     }
 
     return (
-        <>
+        <PublicLayout>
             <Head title="Masuk - Sedekah Berkah" />
 
             <main style={styles.page}>
                 <form onSubmit={submit} style={styles.card}>
+                    <div style={styles.icon}>♥</div>
+
                     <h1 style={styles.title}>Sedekah Berkah</h1>
                     <p style={styles.subtitle}>Masuk ke akun Anda</p>
 
-                    <label>Email</label>
-                    <input
-                        style={styles.input}
-                        type="email"
-                        value={data.email}
-                        onChange={e => setData('email', e.target.value)}
-                        required
-                    />
-                    {errors.email && (
-                        <p style={styles.error}>{errors.email}</p>
-                    )}
+                    <div style={styles.field}>
+                        <label style={styles.label}>Email</label>
+                        <input
+                            style={styles.input}
+                            type="email"
+                            placeholder="Masukkan email Anda"
+                            value={data.email}
+                            onChange={e => setData('email', e.target.value)}
+                            required
+                        />
+                        {errors.email && (
+                            <p style={styles.error}>{errors.email}</p>
+                        )}
+                    </div>
 
-                    <label>Password</label>
-                    <input
-                        style={styles.input}
-                        type="password"
-                        value={data.password}
-                        onChange={e => setData('password', e.target.value)}
-                        required
-                    />
-                    {errors.password && (
-                        <p style={styles.error}>{errors.password}</p>
-                    )}
+                    <div style={styles.field}>
+                        <label style={styles.label}>Password</label>
+                        <input
+                            style={styles.input}
+                            type="password"
+                            placeholder="Masukkan password"
+                            value={data.password}
+                            onChange={e => setData('password', e.target.value)}
+                            required
+                        />
+                        {errors.password && (
+                            <p style={styles.error}>{errors.password}</p>
+                        )}
+                    </div>
 
-                    <label style={styles.remember}>
+                    <label style={{
+                        display: 'inline-flex',
+                        width: 'fit-content',
+                        alignSelf: 'flex-start',
+                        justifyContent: 'flex-start',
+                        alignItems: 'center',
+                        gap: 9,
+                        margin: '5px 0 8px',
+                        color: '#465047',
+                        fontSize: 13,
+                        cursor: 'pointer',
+                    }}>
                         <input
                             type="checkbox"
                             checked={data.remember}
                             onChange={e => setData('remember', e.target.checked)}
+                            style={{
+                                width: 16,
+                                height: 16,
+                                margin: 0,
+                                flexShrink: 0,
+                                accentColor: '#176b45',
+                            }}
                         />
-                        Ingat saya
+                        <span>Ingat saya</span>
                     </label>
 
-                    <button disabled={processing} style={styles.button}>
+                    <button
+                        type="submit"
+                        disabled={processing}
+                        style={{
+                            ...styles.button,
+                            opacity: processing ? 0.7 : 1,
+                        }}
+                    >
                         {processing ? 'Memproses...' : 'Masuk'}
                     </button>
 
-                    <p style={styles.footer}>
-                        Belum punya akun? <Link href="/daftar">Daftar di sini</Link>
-                    </p>
+                    <div style={styles.registerBox}>
+                        <span>Belum punya akun?</span>
+                        <Link href="/daftar" style={styles.registerLink}>
+                            Daftar sekarang
+                        </Link>
+                    </div>
 
-                    <Link href="/" style={styles.back}>
-                        Kembali ke Beranda
-                    </Link>
                 </form>
             </main>
-        </>
+        </PublicLayout>
     );
 }
 
 const styles = {
     page: {
-        minHeight: '100vh',
+        minHeight: '65vh',
         display: 'grid',
         placeItems: 'center',
-        background: '#f3f7f2',
-        padding: 20,
-        fontFamily: 'Arial, sans-serif'
+        background: '#f5f8f4',
+        padding: '45px 20px',
+        boxSizing: 'border-box',
     },
     card: {
         width: '100%',
         maxWidth: 420,
-        background: 'white',
-        padding: 32,
-        borderRadius: 18,
-        boxShadow: '0 8px 30px #00000010',
+        boxSizing: 'border-box',
+        background: '#ffffff',
+        padding: '34px 30px',
+        borderRadius: 20,
+        border: '1px solid #e7ece5',
+        boxShadow: '0 10px 35px rgba(25, 70, 45, 0.08)',
         display: 'flex',
         flexDirection: 'column',
-        gap: 12
+        gap: 15,
+    },
+    icon: {
+        width: 48,
+        height: 48,
+        display: 'grid',
+        placeItems: 'center',
+        margin: '0 auto',
+        borderRadius: 15,
+        background: '#e7f3e9',
+        color: '#176b45',
+        fontSize: 23,
     },
     title: {
         color: '#176b45',
         textAlign: 'center',
-        marginBottom: 0
+        fontSize: 25,
+        margin: '0',
     },
     subtitle: {
         textAlign: 'center',
-        color: '#64748b',
-        marginTop: 0,
-        marginBottom: 20
+        color: '#778278',
+        margin: '0 0 12px',
+        fontSize: 14,
+    },
+    field: {
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 7,
+    },
+    label: {
+        color: '#34483a',
+        fontSize: 13,
+        fontWeight: 650,
     },
     input: {
-        padding: 13,
-        border: '1px solid #d5ded8',
-        borderRadius: 8,
-        fontSize: 16
+        width: '100%',
+        boxSizing: 'border-box',
+        padding: '13px 14px',
+        border: '1px solid #dce5dc',
+        borderRadius: 10,
+        fontSize: 14,
+        outlineColor: '#176b45',
+        background: '#ffffff',
     },
     remember: {
         display: 'flex',
-        gap: 8,
+        gap: 9,
         alignItems: 'center',
-        margin: '8px 0'
+        color: '#59665c',
+        fontSize: 13,
+        margin: '2px 0',
     },
     button: {
+        width: '100%',
         border: 0,
         padding: 14,
-        borderRadius: 8,
+        borderRadius: 10,
         background: '#176b45',
-        color: 'white',
-        fontWeight: 'bold',
-        cursor: 'pointer'
+        color: '#ffffff',
+        fontWeight: 700,
+        fontSize: 15,
+        cursor: 'pointer',
+    },
+    registerBox: {
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 7,
+        color: '#59665c',
+        fontSize: 13,
+        textAlign: 'center',
+    },
+    registerLink: {
+        color: '#176b45',
+        fontWeight: 750,
+        textDecoration: 'none',
+        padding: '5px 9px',
+        borderRadius: 7,
+        background: '#dcefe0',
+    },
+    back: {
+        textAlign: 'center',
+        color: '#718076',
+        fontSize: 13,
+        textDecoration: 'none',
+        marginTop: 2,
     },
     error: {
         color: '#dc2626',
         margin: 0,
-        fontSize: 13
+        fontSize: 12,
     },
-    footer: {
-        textAlign: 'center',
-        fontSize: 14
-    },
-    back: {
-        textAlign: 'center',
-        color: '#176b45',
-        fontSize: 14
-    }
 };

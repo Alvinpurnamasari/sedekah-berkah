@@ -643,6 +643,9 @@
         padding:14px;
     }
     @media(max-width:760px) {
+        .sb-header {
+            display: none;
+        }
         .sb-container {
             width:min(100% - 36px,560px);
         }
