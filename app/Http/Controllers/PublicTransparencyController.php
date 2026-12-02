@@ -113,12 +113,78 @@ class PublicTransparencyController extends Controller
         // Penerima manfaat dari laporan yang dipublikasikan.
         $beneficiaryTotal = (int) $reports->sum('actual_quantity');
 
-        // Dokumentasi penyaluran.
+        // Perbandingan dana masuk per bulan.
+        $monthlyDonations = DB::table('donations')
+        ->where('payment_status', 'paid')
+        ->where('is_simulated', false)
+        ->selectRaw("
+            DATE_FORMAT(created_at, '%Y-%m') as month,
+            SUM(donation_amount + operational_support) as total
+        ")
+        ->groupBy('month')
+        ->pluck('total', 'month');
+
+        // Perbandingan dana disalurkan per bulan.
+        $monthlyDistributions = DB::table('distributions')
+        ->where('status', 'completed')
+        ->where('report_status', 'approved')
+        ->where('is_published', true)
+        ->where('is_simulated', false)
+        ->selectRaw("
+            DATE_FORMAT(distribution_date, '%Y-%m') as month,
+            SUM(total_cost) as total
+        ")
+        ->groupBy('month')
+        ->pluck('total', 'month');
+
+        // Gabungkan bulan yang memiliki transaksi donasi
+        // atau penyaluran.
+        $months = $monthlyDonations->keys()
+        ->merge($monthlyDistributions->keys())
+        ->unique()
+        ->sort()
+        ->values();
+
+        $monthlyComparison = $months->map(function ($month) use (
+        $monthlyDonations,
+        $monthlyDistributions
+        ) {
+        return [
+            'month' => $month,
+            'donations' => (int) ($monthlyDonations[$month] ?? 0),
+            'distributions' => (int) ($monthlyDistributions[$month] ?? 0),
+        ];
+        });
+
+        // Pengeluaran berdasarkan kategori.
+        $expenseCategories = DB::table('expenses')
+        ->where('approval_status', 'approved')
+        ->where('is_simulated', false)
+        ->select('expense_category')
+        ->selectRaw('SUM(amount) as total')
+        ->groupBy('expense_category')
+        ->orderByDesc('total')
+        ->get()
+        ->map(function ($expense) {
+            return [
+                'category' => $expense->expense_category ?: 'Lainnya',
+                'total' => (int) $expense->total,
+            ];
+        });
+
+       // Dokumentasi penyaluran.
         $documents = DB::table('distribution_documents')
-            ->whereIn('distribution_id', $reportIds)
-            ->orderByDesc('created_at')
-            ->get()
-            ->groupBy('distribution_id');
+        ->whereIn('distribution_id', $reportIds)
+        ->where('is_public', true)
+        ->select(
+            'id',
+            'distribution_id',
+            'file_type',
+            'caption'
+        )
+        ->orderByDesc('created_at')
+        ->get()
+        ->groupBy('distribution_id');
 
         $reports = $reports->map(function ($report) use (
             $documents,
@@ -142,6 +208,8 @@ class PublicTransparencyController extends Controller
                 'additionalExpenseTotal' => $additionalExpenseTotal,
                 'totalUse' => $totalUse,
                 'beneficiaryTotal' => $beneficiaryTotal,
+                'monthlyComparison' => $monthlyComparison,
+                'expenseCategories' => $expenseCategories,
             ],
             'reports' => $reports,
             'additionalExpenses' => $additionalExpenses,
