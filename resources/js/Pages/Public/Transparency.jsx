@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import PublicLayout from '../../Components/PublicLayout';
 
@@ -113,13 +113,13 @@ function MonthlyComparison({ data = [] }) {
     return (
         <div style={{ ...cardStyle, padding: 22, minWidth: 0 }}>
             <h3 style={sectionTitle}>Dana masuk vs disalurkan</h3>
-            <p style={subTitle}>Perbandingan berdasarkan bulan (rupiah).</p>
+            <p style={subTitle}>Perbandingan berdasarkan bulan.</p>
 
             <div style={{
                 display: 'flex',
                 gap: 18,
                 flexWrap: 'wrap',
-                margin: '20px 0',
+                margin: '18px 0 22px',
             }}>
                 <span style={{ fontSize: 12, color: '#176b45' }}>
                     ● Dana masuk
@@ -130,7 +130,7 @@ function MonthlyComparison({ data = [] }) {
             </div>
 
             {data.map((item) => (
-                <div key={item.month} style={{ marginBottom: 21 }}>
+                <div key={item.month} style={{ marginBottom: 20 }}>
                     <strong style={{
                         display: 'block',
                         color: '#37463c',
@@ -155,9 +155,9 @@ function MonthlyComparison({ data = [] }) {
                         <div key={bar.label} style={{
                             display: 'grid',
                             gridTemplateColumns: '75px minmax(0, 1fr)',
-                            gap: 9,
+                            gap: '5px 10px',
                             alignItems: 'center',
-                            marginBottom: 10,
+                            marginBottom: 13,
                         }}>
                             <span style={{
                                 fontSize: 12,
@@ -166,7 +166,16 @@ function MonthlyComparison({ data = [] }) {
                                 {bar.label}
                             </span>
 
+                            <strong style={{
+                                fontSize: 12,
+                                color: '#34483a',
+                                textAlign: 'right',
+                            }}>
+                                {rupiah(bar.value)}
+                            </strong>
+
                             <div style={{
+                                gridColumn: '2',
                                 height: 10,
                                 background: '#edf1e9',
                                 borderRadius: 20,
@@ -180,14 +189,6 @@ function MonthlyComparison({ data = [] }) {
                                     minWidth: bar.value > 0 ? 3 : 0,
                                 }} />
                             </div>
-
-                            <strong style={{
-                                gridColumn: '2',
-                                fontSize: 12,
-                                color: '#34483a',
-                            }}>
-                                {rupiah(bar.value)}
-                            </strong>
                         </div>
                     ))}
                 </div>
@@ -209,6 +210,7 @@ function MonthlyComparison({ data = [] }) {
     );
 }
 
+
 function ExpenseCategoryChart({ data = [] }) {
     if (!data.length) {
         return (
@@ -225,24 +227,29 @@ function ExpenseCategoryChart({ data = [] }) {
     );
 
     return (
-        <div style={{ ...cardStyle, padding: 22, minWidth: 0 }}>
+        <div style={{
+            ...cardStyle,
+            padding: 22,
+            minWidth: 0,
+            alignSelf: 'start',
+        }}>
             <h3 style={sectionTitle}>Rincian penggunaan dana</h3>
             <p style={subTitle}>Pengeluaran yang telah disetujui.</p>
 
             <div style={{ marginTop: 23 }}>
                 {data.map((item) => (
-                    <div key={item.category} style={{ marginBottom: 20 }}>
+                    <div key={item.category} style={{ marginBottom: 22 }}>
                         <div style={{
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
-                            flexWrap: 'wrap',
-                            gap: 8,
-                            marginBottom: 8,
+                            gap: 10,
+                            marginBottom: 9,
                         }}>
                             <strong style={{
                                 color: '#465047',
                                 fontSize: 13,
+                                overflowWrap: 'anywhere',
                             }}>
                                 {item.category}
                             </strong>
@@ -250,19 +257,26 @@ function ExpenseCategoryChart({ data = [] }) {
                             <strong style={{
                                 color: '#17633f',
                                 fontSize: 13,
+                                whiteSpace: 'nowrap',
                             }}>
                                 {rupiah(item.total)}
                             </strong>
                         </div>
 
                         <div style={{
-                            height: 8,
+                            height: 9,
                             borderRadius: 20,
                             background: '#e7eee7',
                             overflow: 'hidden',
                         }}>
                             <div style={{
-                                width: `${(Number(item.total) / maxValue) * 100}%`,
+                                width: `${Math.max(
+                                    0,
+                                    Math.min(
+                                        100,
+                                        (Number(item.total) / maxValue) * 100
+                                    )
+                                )}%`,
                                 height: '100%',
                                 background: '#176b45',
                                 borderRadius: 20,
@@ -274,6 +288,7 @@ function ExpenseCategoryChart({ data = [] }) {
         </div>
     );
 }
+
 
 function DocumentGallery({ documents = [] }) {
     if (!documents.length) return null;
@@ -358,7 +373,10 @@ function DocumentGallery({ documents = [] }) {
     );
 }
 
+
 function ReportCard({ report }) {
+    const [showDocuments, setShowDocuments] = useState(false);
+
     const firstDocument = report.documents?.[0];
     const isVideo = firstDocument?.file_type === 'video';
 
@@ -455,12 +473,18 @@ function ReportCard({ report }) {
                     alignItems: 'center',
                     fontSize: 11,
                 }}>
-                    <span style={{ color: '#858c83' }}>Dana disalurkan</span>
+                    <span style={{ color: '#858c83' }}>
+                        Dana disalurkan
+                    </span>
+
                     <strong style={{ color: '#17633f' }}>
                         {rupiah(report.total_cost)}
                     </strong>
 
-                    <span style={{ color: '#858c83' }}>Lokasi</span>
+                    <span style={{ color: '#858c83' }}>
+                        Lokasi
+                    </span>
+
                     <strong style={{
                         color: '#465047',
                         textAlign: 'right',
@@ -474,10 +498,8 @@ function ReportCard({ report }) {
                     <div style={{ marginTop: 8 }}>
                         <button
                             type="button"
-                            onClick={(event) => {
-                                const gallery = event.currentTarget.nextElementSibling;
-                                gallery.hidden = !gallery.hidden;
-                            }}
+                            onClick={() => setShowDocuments(!showDocuments)}
+                            aria-expanded={showDocuments}
                             style={{
                                 border: 0,
                                 padding: 0,
@@ -488,12 +510,14 @@ function ReportCard({ report }) {
                                 cursor: 'pointer',
                             }}
                         >
-                            Lihat {report.documents.length} dokumentasi
+                            {showDocuments ? 'Tutup dokumentasi ↑' : `Lihat ${report.documents.length} dokumentasi ↓`}
                         </button>
 
-                        <div hidden>
-                            <DocumentGallery documents={report.documents} />
-                        </div>
+                        {showDocuments && (
+                            <DocumentGallery
+                                documents={report.documents}
+                            />
+                        )}
                     </div>
                 )}
             </div>
@@ -501,55 +525,6 @@ function ReportCard({ report }) {
     );
 }
 
-function ExpenseList({ expenses = [] }) {
-    if (!expenses.length) {
-        return (
-            <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-                Belum ada rincian pengeluaran.
-            </p>
-        );
-    }
-
-    return (
-        <div>
-            {expenses.map((expense) => (
-                <div key={expense.id} style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: 14,
-                    padding: '13px 0',
-                    borderBottom: '1px solid #edf0e9',
-                }}>
-                    <div style={{ minWidth: 0 }}>
-                        <strong style={{
-                            display: 'block',
-                            color: '#35463a',
-                            fontSize: 13,
-                        }}>
-                            {expense.expense_category || 'Pengeluaran'}
-                        </strong>
-                        <span style={{
-                            display: 'block',
-                            marginTop: 4,
-                            color: '#899087',
-                            fontSize: 11,
-                        }}>
-                            {expense.description || '-'}
-                        </span>
-                    </div>
-
-                    <strong style={{
-                        color: '#17633f',
-                        fontSize: 13,
-                        whiteSpace: 'nowrap',
-                    }}>
-                        {rupiah(expense.amount)}
-                    </strong>
-                </div>
-            ))}
-        </div>
-    );
-}
 
 const sectionTitle = {
     margin: 0,
@@ -568,7 +543,6 @@ const subTitle = {
 export default function Transparency({
     summary = {},
     reports = [],
-    additionalExpenses = [],
 }) {
     return (
         <PublicLayout>
