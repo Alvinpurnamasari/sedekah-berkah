@@ -113,12 +113,13 @@ export default function PublicLayout({ children }) {
                             Laporan
                         </Link>
 
-                        <a
-                            href="/#tentang"
+                        <Link
+                            href="/tentang"
+                            className={isActive('/tentang') ? 'active' : ''}
                             onClick={() => setMenuOpen(false)}
                         >
                             Tentang Kami
-                        </a>
+                        </Link>
                     </nav>
 
                     <div className="sb-nav-actions">

@@ -1,0 +1,236 @@
+
+.about-page {
+    background: #faf8ef;
+    color: #202b25;
+}
+
+.about-hero {
+    padding: 80px 24px 100px;
+}
+
+.about-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 64px;
+}
+
+.about-image-wrapper {
+    position: relative;
+    min-width: 0;
+}
+
+.about-image {
+    display: block;
+    width: 100%;
+    height: 440px;
+    object-fit: cover;
+    border-radius: 28px;
+    box-shadow: 0 18px 45px rgba(31, 54, 39, 0.12);
+}
+
+.about-image-caption {
+    position: absolute;
+    left: 20px;
+    bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+.about-caption-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #e7f1e8;
+    color: #176b43;
+}
+
+.about-image-caption strong,
+.about-image-caption span {
+    display: block;
+}
+
+.about-image-caption strong {
+    font-size: 14px;
+    color: #203b2d;
+}
+
+.about-image-caption div span {
+    margin-top: 4px;
+    font-size: 12px;
+    color: #829087;
+}
+
+.about-content {
+    max-width: 540px;
+}
+
+.about-eyebrow {
+    display: inline-block;
+    margin-bottom: 14px;
+    color: #c39b52;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.about-content h1 {
+    margin: 0 0 22px;
+    color: #202b25;
+    font-size: clamp(34px, 4vw, 48px);
+    line-height: 1.13;
+    letter-spacing: -1.8px;
+    font-weight: 800;
+}
+
+.about-content p {
+    margin: 0 0 16px;
+    color: #737d75;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+.about-content .about-description {
+    color: #65736a;
+    font-size: 18px;
+}
+
+.about-content .about-privacy {
+    color: #176b43;
+    font-size: 14px;
+}
+
+.about-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 12px;
+    padding: 16px 25px;
+    border-radius: 999px;
+    background: #176b43;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: 0.2s ease;
+}
+
+.about-button:hover {
+    background: #105735;
+    transform: translateY(-2px);
+}
+
+.about-location {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+    color: #879188;
+    font-size: 13px;
+}
+
+.about-values {
+    padding: 60px 24px;
+    background: #fff;
+}
+
+.about-values-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+}
+
+.about-value {
+    padding: 28px;
+    border: 1px solid #edf0e9;
+    border-radius: 20px;
+    background: #fff;
+}
+
+.about-value > span {
+    color: #c39b52;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.about-value h3 {
+    margin: 14px 0 10px;
+    color: #203b2d;
+    font-size: 19px;
+}
+
+.about-value p {
+    margin: 0;
+    color: #7b877e;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+    .about-hero {
+        padding: 48px 22px 65px;
+    }
+
+    .about-container {
+        grid-template-columns: 1fr;
+        gap: 38px;
+    }
+
+    .about-image {
+        height: 360px;
+    }
+
+    .about-content {
+        max-width: none;
+    }
+
+    .about-values-container {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .about-hero {
+        padding: 30px 18px 48px;
+    }
+
+    .about-image {
+        height: 260px;
+        border-radius: 20px;
+    }
+
+    .about-image-caption {
+        left: 12px;
+        bottom: 12px;
+        padding: 10px 12px;
+    }
+
+    .about-content h1 {
+        font-size: 34px;
+    }
+
+    .about-content p {
+        font-size: 14px;
+    }
+
+    .about-content .about-description {
+        font-size: 16px;
+    }
+
+    .about-values {
+        padding: 40px 18px;
+    }
+}

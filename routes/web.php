@@ -108,6 +108,10 @@ Route::get('/transparansi', [
     'index',
 ])->name('transparency');
 
+Route::get('/tentang', function () {
+    return Inertia::render('Public/About');
+})->name('about');
+
 Route::get('/dokumentasi/{id}', [
     DistributionDocumentController::class,
     'showPublic',
