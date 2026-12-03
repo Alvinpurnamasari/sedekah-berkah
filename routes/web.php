@@ -108,6 +108,10 @@ Route::get('/transparansi', [
     'index',
 ])->name('transparency');
 
+Route::get('/cerita-kebaikan', function () {
+    return Inertia::render('Public/Stories');
+})->name('stories.index');
+
 Route::get('/tentang', function () {
     return Inertia::render('Public/About');
 })->name('about');
