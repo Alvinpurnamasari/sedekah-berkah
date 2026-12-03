@@ -1,7 +1,15 @@
 
 import React, { useState } from 'react';
-import { Head, Link, usePage, router } from '@inertiajs/react';
+import { Link, usePage, router } from '@inertiajs/react';
 import '../../css/home.css';
+
+import {
+    Home,
+    Grid3X3,
+    Heart,
+    FileText,
+    UserRound,
+} from 'lucide-react';
 
 export default function PublicLayout({ children }) {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -12,7 +20,9 @@ export default function PublicLayout({ children }) {
     const authUser = props.auth?.user ?? null;
     const isLoggedIn = Boolean(authUser);
 
-    const currentPath = url.split('?')[0];
+    const currentPath =
+        url.split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
+
     const organization = props.organization || {};
 
     const organizationName =
@@ -27,13 +37,24 @@ export default function PublicLayout({ children }) {
         : null;
 
     const isActive = (path) => {
+        if (path === '/') {
+            return currentPath === '/';
+        }
+
         if (path === '/program') {
-            return currentPath === '/program' ||
-                currentPath.startsWith('/program/');
+            return (
+                currentPath === '/program' ||
+                currentPath.startsWith('/program/')
+            );
         }
 
         return currentPath === path;
     };
+
+    const isAccountActive = () =>
+        currentPath.startsWith('/akun') ||
+        currentPath === '/login' ||
+        currentPath === '/daftar';
 
     const Brand = () => (
         <Link href="/" className="sb-brand">
@@ -46,6 +67,7 @@ export default function PublicLayout({ children }) {
             ) : (
                 <span className="sb-brand-icon">♥</span>
             )}
+
             <span>{organizationName}</span>
         </Link>
     );
@@ -83,7 +105,9 @@ export default function PublicLayout({ children }) {
 
                         <Link
                             href="/transparansi"
-                            className={isActive('/transparansi') ? 'active' : ''}
+                            className={
+                                isActive('/transparansi') ? 'active' : ''
+                            }
                             onClick={() => setMenuOpen(false)}
                         >
                             Laporan
@@ -109,7 +133,6 @@ export default function PublicLayout({ children }) {
                                     aria-expanded={profileMenuOpen}
                                 >
                                     ♙ {authUser.name || 'Profil Saya'}
-                                
                                 </button>
 
                                 {profileMenuOpen && (
@@ -162,12 +185,15 @@ export default function PublicLayout({ children }) {
 
                         <div>
                             <h4>Program</h4>
+
                             <Link href="/program/jumat-berkah">
                                 Jumat Berkah
                             </Link>
+
                             <Link href="/program/subuh-berkah">
                                 Subuh Berkah
                             </Link>
+
                             <Link href="/program/sedekah-jalanan">
                                 Sedekah Jalanan
                             </Link>
@@ -177,15 +203,21 @@ export default function PublicLayout({ children }) {
                             <h4>Kontak</h4>
 
                             {organization.organization_address && (
-                                <span>{organization.organization_address}</span>
+                                <span>
+                                    {organization.organization_address}
+                                </span>
                             )}
 
                             {organization.organization_email && (
-                                <span>{organization.organization_email}</span>
+                                <span>
+                                    {organization.organization_email}
+                                </span>
                             )}
 
                             {organization.organization_phone && (
-                                <span>{organization.organization_phone}</span>
+                                <span>
+                                    {organization.organization_phone}
+                                </span>
                             )}
 
                             {!isLoggedIn && (
@@ -203,32 +235,56 @@ export default function PublicLayout({ children }) {
             </footer>
 
             <nav className="sb-mobile-bottom">
-                <Link href="/">
-                    <span>⌂</span>Beranda
-                </Link>
+    <Link
+        href="/"
+        className={currentPath === '/' ? 'active' : ''}
+    >
+        <Home size={22} strokeWidth={2} />
+        <span>Beranda</span>
+    </Link>
 
-                <Link href="/program">
-                    <span>▦</span>Program
-                </Link>
+    <Link
+        href="/program"
+        className={isActive('/program') ? 'active' : ''}
+    >
+        <Grid3X3 size={22} strokeWidth={2} />
+        <span>Program</span>
+    </Link>
 
-                <Link href="/#sedekah" className="bottom-donate">
-                    <span>♥</span>Sedekah
-                </Link>
+    <Link
+        href="/#sedekah"
+        className="bottom-donate"
+    >
+        <Heart size={23} strokeWidth={2.2} />
+        <span>Sedekah</span>
+    </Link>
 
-                <Link href="/transparansi">
-                    <span>◈</span>Laporan
-                </Link>
+    <Link
+        href="/transparansi"
+        className={isActive('/transparansi') ? 'active' : ''}
+    >
+        <FileText size={22} strokeWidth={2} />
+        <span>Laporan</span>
+    </Link>
 
-                {isLoggedIn ? (
-                    <Link href="/akun/profil">
-                        <span>♙</span>Profil
-                    </Link>
-                ) : (
-                    <Link href="/login">
-                        <span>♙</span>Akun
-                    </Link>
-                )}
-            </nav>
+    {isLoggedIn ? (
+        <Link
+            href="/akun/profil"
+            className={currentPath.startsWith('/akun') ? 'active' : ''}
+        >
+            <UserRound size={22} strokeWidth={2} />
+            <span>Profil</span>
+        </Link>
+    ) : (
+        <Link
+            href="/login"
+            className={isActive('/login') ? 'active' : ''}
+        >
+            <UserRound size={22} strokeWidth={2} />
+            <span>Akun</span>
+        </Link>
+    )}
+</nav>
         </div>
     );
 }

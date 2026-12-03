@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard,
     Heart,
@@ -62,7 +62,38 @@ const menus = [
         url: '/akun/profil',
     },
 ];
-
+const mobileMenus = [
+    {
+        id: 'dashboard',
+        label: 'Beranda',
+        icon: LayoutDashboard,
+        url: '/akun',
+    },
+    {
+        id: 'programs',
+        label: 'Program',
+        icon: Megaphone,
+        url: '/akun/program',
+    },
+    {
+        id: 'donations',
+        label: 'Donasi',
+        icon: Heart,
+        url: '/akun/donasi',
+    },
+    {
+        id: 'reports',
+        label: 'Laporan',
+        icon: FileText,
+        url: '/akun/penyaluran',
+    },
+    {
+        id: 'profile',
+        label: 'Profil',
+        icon: UserRound,
+        url: '/akun/profil',
+    },
+];
 export default function PensedekahLayout({
     title,
     activeMenu,
@@ -181,6 +212,13 @@ export default function PensedekahLayout({
                     </nav>
 
                     <div className="pd-sidebar-bottom">
+                        <Link
+                            href="/"
+                            className="pd-public-home"
+                        >
+                            <LayoutDashboard size={19} />
+                            Kembali ke Beranda Publik
+                        </Link>
                         <div className="pd-sidebar-note">
                             <HeartHandshake size={23} />
                             <div>
@@ -241,6 +279,26 @@ export default function PensedekahLayout({
                         </span>
                         <span>Bersama Menebar Kebaikan</span>
                     </footer>
+                    <nav className="pd-mobile-bottom-nav" aria-label="Navigasi akun">
+    {mobileMenus.map(item => {
+        const Icon = item.icon;
+        const active =
+            (activeMenu || detectedActiveMenu) === item.id;
+
+        return (
+            <button
+                key={item.id}
+                type="button"
+                className={`pd-bottom-item ${active ? 'active' : ''}`}
+                onClick={() => navigate(item)}
+                aria-current={active ? 'page' : undefined}
+            >
+                <Icon size={20} strokeWidth={active ? 2.5 : 1.8} />
+                <span>{item.label}</span>
+            </button>
+        );
+    })}
+</nav>
                 </div>
             </div>
         </>
