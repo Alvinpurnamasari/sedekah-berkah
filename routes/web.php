@@ -24,6 +24,7 @@ use App\Http\Controllers\Superadmin\GatewayFeeController;
 use App\Http\Controllers\Pensedekah\DashboardController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\DistributionDocumentController;
+use App\Http\Controllers\PublicStoryController;
 
 Route::get('/', fn () => Inertia::render('Public/Home'))
     ->name('home');
@@ -108,9 +109,8 @@ Route::get('/transparansi', [
     'index',
 ])->name('transparency');
 
-Route::get('/cerita-kebaikan', function () {
-    return Inertia::render('Public/Stories');
-})->name('stories.index');
+Route::get('/cerita-kebaikan', [PublicStoryController::class, 'index'])
+    ->name('stories.index');
 
 Route::get('/tentang', function () {
     return Inertia::render('Public/About');

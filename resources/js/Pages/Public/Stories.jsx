@@ -6,27 +6,42 @@ import {
     Camera,
     ShieldCheck,
     ArrowRight,
+    MapPin,
+    CalendarDays,
+    Users,
+    Wallet,
+    Video,
 } from 'lucide-react';
 import PublicLayout from '../../Components/PublicLayout';
 
+export default function Stories({ stories = [] }) {
+    const formatDate = (date) => {
+        if (!date) return '-';
 
-export default function Stories() {
+        return new Date(`${date}T00:00:00`).toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        });
+    };
+
+    const formatRupiah = (amount) => {
+        return new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0,
+        }).format(amount || 0);
+    };
+
     return (
         <PublicLayout>
             <Head title="Cerita Kebaikan - Sedekah Berkah" />
 
             <main style={{ background: '#faf7ee', minHeight: '75vh' }}>
-                <section
-                    style={{
-                        padding: '80px 0 90px',
-                    }}
-                >
+                <section style={{ padding: '80px 0 90px' }}>
                     <div
                         className="sb-container"
-                        style={{
-                            maxWidth: 1100,
-                            margin: '0 auto',
-                        }}
+                        style={{ maxWidth: 1100, margin: '0 auto' }}
                     >
                         <div
                             style={{
@@ -46,12 +61,7 @@ export default function Stories() {
                             CERITA KEBAIKAN
                         </div>
 
-                        <div
-                            style={{
-                                maxWidth: 760,
-                                marginBottom: 42,
-                            }}
-                        >
+                        <div style={{ maxWidth: 760, marginBottom: 42 }}>
                             <h1
                                 style={{
                                     color: '#20352a',
@@ -74,121 +84,328 @@ export default function Stories() {
                                 }}
                             >
                                 Di balik setiap sedekah, ada kepedulian dan
-                                harapan untuk sesama. Halaman ini akan menjadi
-                                tempat berbagi cerita kegiatan dan dokumentasi
-                                penyaluran Sedekah Berkah.
+                                harapan untuk sesama. Lihat dokumentasi kegiatan
+                                penyaluran Sedekah Berkah yang telah
+                                dipublikasikan.
                             </p>
                         </div>
 
-                        <div
-                            style={{
-                                background: '#ffffff',
-                                border: '1px solid #e9eee8',
-                                borderRadius: 26,
-                                padding: '55px 24px',
-                                textAlign: 'center',
-                                boxShadow: '0 12px 35px rgba(24, 64, 42, 0.05)',
-                            }}
-                        >
+                        {stories.length > 0 ? (
                             <div
                                 style={{
-                                    width: 76,
-                                    height: 76,
-                                    margin: '0 auto 22px',
-                                    borderRadius: 24,
-                                    background: '#eaf4ec',
-                                    color: '#176b43',
                                     display: 'grid',
-                                    placeItems: 'center',
+                                    gridTemplateColumns:
+                                        'repeat(auto-fit, minmax(min(100%, 320px), 1fr))',
+                                    gap: 26,
                                 }}
                             >
-                                <BookOpen size={34} />
+                                {stories.map((story) => (
+                                    <article
+                                        key={story.id}
+                                        style={{
+                                            background: '#fff',
+                                            border: '1px solid #e9eee8',
+                                            borderRadius: 22,
+                                            overflow: 'hidden',
+                                            boxShadow:
+                                                '0 12px 35px rgba(24, 64, 42, 0.05)',
+                                        }}
+                                    >
+                                        {story.documents?.length > 0 && (
+                                            <div
+                                                style={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns:
+                                                        story.documents.length > 1
+                                                            ? 'repeat(2, 1fr)'
+                                                            : '1fr',
+                                                    gap: 3,
+                                                    background: '#eef3ed',
+                                                }}
+                                            >
+                                                {story.documents.map((document) => (
+                                                    <div
+                                                        key={document.id}
+                                                        style={{
+                                                            position: 'relative',
+                                                            minHeight: 210,
+                                                            background: '#eef3ed',
+                                                        }}
+                                                    >
+                                                        {document.file_type === 'photo' ? (
+                                                            <img
+                                                                src={`/dokumentasi/${document.id}`}
+                                                                alt={
+                                                                    document.caption ||
+                                                                    story.title
+                                                                }
+                                                                loading="lazy"
+                                                                style={{
+                                                                    width: '100%',
+                                                                    height: 230,
+                                                                    objectFit: 'cover',
+                                                                    display: 'block',
+                                                                }}
+                                                            />
+                                                        ) : (
+                                                            <div
+                                                                style={{
+                                                                    height: 230,
+                                                                    display: 'flex',
+                                                                    flexDirection: 'column',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    gap: 10,
+                                                                    color: '#176b43',
+                                                                }}
+                                                            >
+                                                                <Video size={38} />
+                                                                <span
+                                                                    style={{
+                                                                        fontSize: 13,
+                                                                        fontWeight: 700,
+                                                                    }}
+                                                                >
+                                                                    Dokumentasi Video
+                                                                </span>
+                                                                <a
+                                                                    href={`/dokumentasi/${document.id}`}
+                                                                    target="_blank"
+                                                                    rel="noreferrer"
+                                                                    style={{
+                                                                        color: '#176b43',
+                                                                        fontSize: 13,
+                                                                    }}
+                                                                >
+                                                                    Lihat video
+                                                                </a>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        <div style={{ padding: 25 }}>
+                                            <div
+                                                style={{
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: 8,
+                                                    color: '#176b43',
+                                                    fontSize: 12,
+                                                    fontWeight: 700,
+                                                    marginBottom: 12,
+                                                }}
+                                            >
+                                                <Camera size={16} />
+                                                KEGIATAN PENYALURAN
+                                            </div>
+
+                                            <h2
+                                                style={{
+                                                    color: '#243b30',
+                                                    fontSize: 22,
+                                                    lineHeight: 1.4,
+                                                    margin: '0 0 18px',
+                                                    fontWeight: 800,
+                                                }}
+                                            >
+                                                {story.title}
+                                            </h2>
+
+                                            {story.documents?.some(
+                                                (document) => document.caption
+                                            ) && (
+                                                <div style={{ marginBottom: 18 }}>
+                                                    {story.documents
+                                                        .filter((document) => document.caption)
+                                                        .map((document) => (
+                                                            <p
+                                                                key={document.id}
+                                                                style={{
+                                                                    color: '#78837b',
+                                                                    fontSize: 14,
+                                                                    lineHeight: 1.7,
+                                                                    margin: '0 0 8px',
+                                                                }}
+                                                            >
+                                                                {document.caption}
+                                                            </p>
+                                                        ))}
+                                                </div>
+                                            )}
+
+                                            <div
+                                                style={{
+                                                    display: 'grid',
+                                                    gap: 12,
+                                                    color: '#68776d',
+                                                    fontSize: 14,
+                                                }}
+                                            >
+                                                <div
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: 9,
+                                                    }}
+                                                >
+                                                    <CalendarDays size={17} />
+                                                    {formatDate(story.distribution_date)}
+                                                </div>
+
+                                                {story.location && (
+                                                    <div
+                                                        style={{
+                                                            display: 'flex',
+                                                            alignItems: 'center',
+                                                            gap: 9,
+                                                        }}
+                                                    >
+                                                        <MapPin size={17} />
+                                                        {story.location}
+                                                    </div>
+                                                )}
+
+                                                <div
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: 9,
+                                                    }}
+                                                >
+                                                    <Users size={17} />
+                                                    {story.actual_quantity || 0} penerima manfaat
+                                                </div>
+
+                                                <div
+                                                    style={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        gap: 9,
+                                                    }}
+                                                >
+                                                    <Wallet size={17} />
+                                                    {formatRupiah(story.total_cost)}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </article>
+                                ))}
                             </div>
-
-                            <h2
-                                style={{
-                                    color: '#243b30',
-                                    fontSize: 25,
-                                    margin: '0 0 12px',
-                                    fontWeight: 800,
-                                }}
-                            >
-                                Cerita Kebaikan Segera Hadir
-                            </h2>
-
-                            <p
-                                style={{
-                                    maxWidth: 550,
-                                    margin: '0 auto',
-                                    color: '#7b8980',
-                                    fontSize: 15,
-                                    lineHeight: 1.8,
-                                }}
-                            >
-                                Saat ini belum ada cerita kegiatan yang
-                                dipublikasikan. Kami akan membagikan cerita
-                                setelah kegiatan penyaluran dan dokumentasinya
-                                tersedia.
-                            </p>
-
+                        ) : (
                             <div
                                 style={{
-                                    display: 'flex',
-                                    justifyContent: 'center',
-                                    flexWrap: 'wrap',
-                                    gap: 12,
-                                    marginTop: 28,
+                                    background: '#fff',
+                                    border: '1px solid #e9eee8',
+                                    borderRadius: 26,
+                                    padding: '55px 24px',
+                                    textAlign: 'center',
+                                    boxShadow:
+                                        '0 12px 35px rgba(24, 64, 42, 0.05)',
                                 }}
                             >
                                 <div
                                     style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                        color: '#52715e',
-                                        background: '#f1f6f0',
-                                        padding: '11px 15px',
-                                        borderRadius: 12,
-                                        fontSize: 13,
+                                        width: 76,
+                                        height: 76,
+                                        margin: '0 auto 22px',
+                                        borderRadius: 24,
+                                        background: '#eaf4ec',
+                                        color: '#176b43',
+                                        display: 'grid',
+                                        placeItems: 'center',
                                     }}
                                 >
-                                    <Camera size={17} />
-                                    Dokumentasi kegiatan
+                                    <BookOpen size={34} />
                                 </div>
+
+                                <h2
+                                    style={{
+                                        color: '#243b30',
+                                        fontSize: 25,
+                                        margin: '0 0 12px',
+                                        fontWeight: 800,
+                                    }}
+                                >
+                                    Cerita Kebaikan Segera Hadir
+                                </h2>
+
+                                <p
+                                    style={{
+                                        maxWidth: 550,
+                                        margin: '0 auto',
+                                        color: '#7b8980',
+                                        fontSize: 15,
+                                        lineHeight: 1.8,
+                                    }}
+                                >
+                                    Saat ini belum ada cerita kegiatan yang
+                                    memenuhi syarat publikasi. Dokumentasi akan
+                                    ditampilkan setelah kegiatan disetujui dan
+                                    dipublikasikan.
+                                </p>
 
                                 <div
                                     style={{
                                         display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 8,
-                                        color: '#52715e',
-                                        background: '#f1f6f0',
-                                        padding: '11px 15px',
-                                        borderRadius: 12,
-                                        fontSize: 13,
+                                        justifyContent: 'center',
+                                        flexWrap: 'wrap',
+                                        gap: 12,
+                                        marginTop: 28,
                                     }}
                                 >
-                                    <ShieldCheck size={17} />
-                                    Menjaga privasi penerima
+                                    <div
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: 8,
+                                            color: '#52715e',
+                                            background: '#f1f6f0',
+                                            padding: '11px 15px',
+                                            borderRadius: 12,
+                                            fontSize: 13,
+                                        }}
+                                    >
+                                        <Camera size={17} />
+                                        Dokumentasi kegiatan
+                                    </div>
+
+                                    <div
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: 8,
+                                            color: '#52715e',
+                                            background: '#f1f6f0',
+                                            padding: '11px 15px',
+                                            borderRadius: 12,
+                                            fontSize: 13,
+                                        }}
+                                    >
+                                        <ShieldCheck size={17} />
+                                        Menjaga privasi penerima
+                                    </div>
+                                </div>
+
+                                <div style={{ marginTop: 32 }}>
+                                    <Link
+                                        href="/program"
+                                        className="sb-button"
+                                        style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: 9,
+                                            textDecoration: 'none',
+                                        }}
+                                    >
+                                        Lihat Program Sedekah
+                                        <ArrowRight size={17} />
+                                    </Link>
                                 </div>
                             </div>
-
-                            <div style={{ marginTop: 32 }}>
-                                <Link
-                                    href="/program"
-                                    className="sb-button"
-                                    style={{
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        gap: 9,
-                                        textDecoration: 'none',
-                                    }}
-                                >
-                                    Lihat Program Sedekah
-                                    <ArrowRight size={17} />
-                                </Link>
-                            </div>
-                        </div>
+                        )}
 
                         <p
                             style={{
