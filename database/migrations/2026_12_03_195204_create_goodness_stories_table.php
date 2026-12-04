@@ -28,11 +28,11 @@ return new class extends Migration
 
             $table->text('revision_note')->nullable();
 
-            $table->foreignId('created_by')
+            $table->foreignUuid('created_by')
                 ->constrained('users')
                 ->restrictOnDelete();
 
-            $table->foreignId('reviewed_by')
+            $table->foreignUuid('reviewed_by')
                 ->nullable()
                 ->constrained('users')
                 ->nullOnDelete();
