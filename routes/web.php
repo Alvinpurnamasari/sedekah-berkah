@@ -25,6 +25,7 @@ use App\Http\Controllers\Pensedekah\DashboardController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\DistributionDocumentController;
 use App\Http\Controllers\PublicStoryController;
+use App\Http\Controllers\Admin\GoodnessStoryController;
 
 Route::get('/', fn () => Inertia::render('Public/Home'))
     ->name('home');
@@ -408,7 +409,17 @@ Route::middleware('role:admin')
                 ])->name('documents.show');
 
         });
-
+        Route::middleware('role:admin')
+        ->prefix('admin/cerita-kebaikan')
+        ->name('admin.stories.')
+        ->group(function () {
+            Route::get('/', [GoodnessStoryController::class, 'index'])->name('index');
+            Route::get('/tambah', [GoodnessStoryController::class, 'create'])->name('create');
+            Route::post('/', [GoodnessStoryController::class, 'store'])->name('store');
+            Route::get('/{id}/edit', [GoodnessStoryController::class, 'edit'])->name('edit');
+            Route::put('/{id}', [GoodnessStoryController::class, 'update'])->name('update');
+            Route::delete('/{id}', [GoodnessStoryController::class, 'destroy'])->name('destroy');
+        });
         // Dokumentasi kegiatan Admin
         Route::middleware('role:admin')
             ->get('/admin/dokumentasi', [
