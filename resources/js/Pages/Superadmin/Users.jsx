@@ -24,6 +24,7 @@ export default function UsersPage({
     users,
     filters = {},
     roles = [],
+    regions = [],
     userCounts = {},
 }) {
     const [modal, setModal] = useState(null);
@@ -38,6 +39,7 @@ export default function UsersPage({
         password: '',
         password_confirmation: '',
         role_id: '',
+        region_id: '',
     });
 
     const filteredCount = users.total || 0;
@@ -94,6 +96,7 @@ export default function UsersPage({
             email: user.email || '',
             phone: user.phone || '',
             role_id: user.role_id,
+            region_id: user.region_id || '',
             password: '',
             password_confirmation: '',
         });
@@ -282,12 +285,13 @@ router.patch(url, {}, {
                         <table className="su-table">
                             <thead>
                                 <tr>
-                                    <th>Pengguna</th>
-                                    <th>Kontak</th>
-                                    <th>Role</th>
-                                    <th>Status</th>
-                                    <th>Terdaftar</th>
-                                    <th>Aksi</th>
+                                <th>Pengguna</th>
+                                <th>Kontak</th>
+                                <th>Role</th>
+                                <th>Wilayah</th>
+                                <th>Status</th>
+                                <th>Terdaftar</th>
+                                <th>Aksi</th>
                                 </tr>
                             </thead>
 
@@ -313,6 +317,12 @@ router.patch(url, {}, {
                                                 <span className={`su-role su-role-${user.role?.name}`}>
                                                     {user.role?.name || '-'}
                                                 </span>
+                                            </td>
+
+                                            <td>
+                                                {user.role?.name === 'admin'
+                                                    ? user.region?.name || 'Belum ditentukan'
+                                                    : '-'}
                                             </td>
 
                                             <td>
@@ -355,7 +365,7 @@ router.patch(url, {}, {
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan="6">
+                                        <td colSpan="7">
                                             <div className="su-empty">
                                                 <Users size={32} />
                                                 <strong>Pengguna tidak ditemukan</strong>
@@ -446,7 +456,19 @@ router.patch(url, {}, {
                                     <label>Role pengguna</label>
                                     <select
                                         value={form.data.role_id}
-                                        onChange={e => form.setData('role_id', e.target.value)}
+                                        onChange={e => {
+                                            const selectedRole = roles.find(
+                                                item => item.id === e.target.value
+                                            );
+
+                                            form.setData(data => ({
+                                                ...data,
+                                                role_id: e.target.value,
+                                                region_id: selectedRole?.name === 'admin'
+                                                    ? data.region_id
+                                                    : '',
+                                            }));
+                                        }}
                                     >
                                         <option value="">Pilih role</option>
                                         {roles.map(item => (
@@ -455,7 +477,34 @@ router.patch(url, {}, {
                                             </option>
                                         ))}
                                     </select>
-                                    {form.errors.role_id && <small className="su-error">{form.errors.role_id}</small>}
+
+                                    {form.errors.role_id && (
+                                        <small className="su-error">{form.errors.role_id}</small>
+                                    )}
+
+                                    {roles.find(item => item.id === form.data.role_id)?.name === 'admin' && (
+                                        <>
+                                            <label>Wilayah Admin</label>
+                                            <select
+                                                value={form.data.region_id}
+                                                onChange={e => form.setData('region_id', e.target.value)}
+                                            >
+                                                <option value="">Pilih wilayah</option>
+                                                {regions.map(region => (
+                                                    <option key={region.id} value={region.id}>
+                                                        {region.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+
+                                            {form.errors.region_id && (
+                                                <small className="su-error">
+                                                    {form.errors.region_id}
+                                                </small>
+                                            )}
+                                        </>
+                                    )}
+                    
                                 </>
                             ) : null}
 

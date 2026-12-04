@@ -26,6 +26,7 @@ use App\Http\Controllers\DonationController;
 use App\Http\Controllers\DistributionDocumentController;
 use App\Http\Controllers\PublicStoryController;
 use App\Http\Controllers\Admin\GoodnessStoryController;
+use App\Http\Controllers\Superadmin\RegionManagementController;
 
 Route::get('/', fn () => Inertia::render('Public/Home'))
     ->name('home');
@@ -743,6 +744,19 @@ Route::middleware('role:superadmin')->prefix('superadmin')->name('superadmin.')-
             '/penyaluran/{id}/dokumentasi/{documentId}/visibility',
             [DistributionController::class, 'toggleDocumentVisibility']
         )->name('distributions.documents.visibility');
+
+     // Manajemen Wilayah
+     Route::get('/wilayah', [RegionManagementController::class, 'index'])
+     ->name('regions.index');
+ 
+     Route::post('/wilayah', [RegionManagementController::class, 'store'])
+     ->name('regions.store');
+ 
+     Route::put('/wilayah/{id}', [RegionManagementController::class, 'update'])
+     ->name('regions.update');
+ 
+     Route::patch('/wilayah/{id}/status', [RegionManagementController::class, 'toggleStatus'])
+     ->name('regions.status');
     });
 
 });

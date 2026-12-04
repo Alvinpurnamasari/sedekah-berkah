@@ -4,13 +4,14 @@ import {
     LayoutDashboard, Users, Megaphone, Wallet,
     Receipt, HandHeart, ClipboardList, ChartNoAxesCombined,
     History, Settings, LogOut, Menu, X, Bell, ShieldCheck,
-    ArrowLeftRight, Landmark, ChartPie, CreditCard
-} from 'lucide-react';;
+    ArrowLeftRight, Landmark, ChartPie, CreditCard, MapPin
+} from 'lucide-react';
 import '../../css/superadmin.css';
 
 const menus = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, url: '/superadmin' },
     { id: 'users', label: 'Manajemen Pengguna', icon: Users, url: '/superadmin/pengguna' },
+    { id: 'regions', label: 'Manajemen Wilayah', icon: MapPin, url: '/superadmin/wilayah' },
     { id: 'programs', label: 'Manajemen Program', icon: Megaphone, url: '/superadmin/program' },
     { id: 'finance', label: 'Manajemen Keuangan', icon: Wallet, url: '/superadmin/keuangan' },
     { id: 'gateway-fees', label: 'Biaya Payment Gateway', icon: CreditCard, url: '/superadmin/biaya-payment-gateway' },

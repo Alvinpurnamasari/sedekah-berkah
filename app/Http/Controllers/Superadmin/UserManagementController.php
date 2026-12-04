@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Superadmin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Region;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -13,55 +14,59 @@ use Inertia\Inertia;
 class UserManagementController extends Controller
 {
     public function index(Request $request)
-{
-    $selectedRole = in_array($request->input('role'), ['admin', 'pensedekah'], true)
-    ? $request->input('role')
-    : 'admin';
-    // Hitung jumlah akun berdasarkan role.
-    $adminCount = User::whereHas('role', function ($query) {
-        $query->where('name', 'admin');
-    })->count();
+    {
+        $selectedRole = in_array(
+            $request->input('role'),
+            ['admin', 'pensedekah'],
+            true
+        ) ? $request->input('role') : 'admin';
 
-    $pensedekahCount = User::whereHas('role', function ($query) {
-        $query->where('name', 'pensedekah');
-    })->count();
+        $adminCount = User::whereHas('role', function ($query) {
+            $query->where('name', 'admin');
+        })->count();
 
-    // Daftar pengguna mengikuti pencarian, role, dan status.
-    $users = User::with('role')
-        ->when($request->search, function ($query, $search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-            });
-        })
-        ->whereHas('role', function ($query) use ($selectedRole) {
-            $query->where('name', $selectedRole);
-        })
-        ->when($request->status, function ($query, $status) {
-            $query->where('status', $status);
-        })
-        ->latest()
-        ->paginate(10)
-        ->withQueryString();
+        $pensedekahCount = User::whereHas('role', function ($query) {
+            $query->where('name', 'pensedekah');
+        })->count();
 
-    return Inertia::render('Superadmin/Users', [
-        'users' => $users,
-        'filters' => array_merge(
-            $request->only('search', 'status'),
-            ['role' => $selectedRole]
-        ),
-        'roles' => Role::whereIn('name', ['admin', 'pensedekah'])
-            ->orderBy('name')
-            ->get(['id', 'name']),
+        $users = User::with(['role', 'region'])
+            ->when($request->search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('phone', 'like', "%{$search}%");
+                });
+            })
+            ->whereHas('role', function ($query) use ($selectedRole) {
+                $query->where('name', $selectedRole);
+            })
+            ->when($request->status, function ($query, $status) {
+                $query->where('status', $status);
+            })
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
 
-        // Jumlah akun untuk tab.
-        'userCounts' => [
-            'admin' => $adminCount,
-            'pensedekah' => $pensedekahCount,
-        ],
-    ]);
-}
+        return Inertia::render('Superadmin/Users', [
+            'users' => $users,
+            'filters' => array_merge(
+                $request->only('search', 'status'),
+                ['role' => $selectedRole]
+            ),
+            'roles' => Role::whereIn('name', ['admin', 'pensedekah'])
+                ->orderBy('name')
+                ->get(['id', 'name']),
+
+            'regions' => Region::where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name']),
+
+            'userCounts' => [
+                'admin' => $adminCount,
+                'pensedekah' => $pensedekahCount,
+            ],
+        ]);
+    }
 
     public function store(Request $request)
     {
@@ -71,6 +76,7 @@ class UserManagementController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:8'],
             'role_id' => ['required', 'exists:roles,id'],
+            'region_id' => ['nullable', 'exists:regions,id'],
         ]);
 
         $role = Role::findOrFail($data['role_id']);
@@ -81,12 +87,35 @@ class UserManagementController extends Controller
             ]);
         }
 
+        $regionId = null;
+
+        if ($role->name === 'admin') {
+            if (empty($data['region_id'])) {
+                return back()->withErrors([
+                    'region_id' => 'Wilayah wajib dipilih untuk akun Admin.',
+                ]);
+            }
+
+            $region = Region::where('id', $data['region_id'])
+                ->where('is_active', true)
+                ->first();
+
+            if (!$region) {
+                return back()->withErrors([
+                    'region_id' => 'Wilayah tidak ditemukan atau sedang tidak aktif.',
+                ]);
+            }
+
+            $regionId = $region->id;
+        }
+
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
             'password' => $data['password'],
             'role_id' => $role->id,
+            'region_id' => $regionId,
             'status' => 'active',
         ]);
 
@@ -98,6 +127,7 @@ class UserManagementController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'role' => $role->name,
+                'region' => $user->region?->name,
             ]
         );
 
@@ -111,9 +141,15 @@ class UserManagementController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $user->id],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                'unique:users,email,' . $user->id,
+            ],
             'phone' => ['nullable', 'string', 'max:30'],
             'role_id' => ['required', 'exists:roles,id'],
+            'region_id' => ['nullable', 'exists:regions,id'],
         ]);
 
         $role = Role::findOrFail($data['role_id']);
@@ -130,11 +166,34 @@ class UserManagementController extends Controller
             ]);
         }
 
+        $regionId = null;
+
+        if ($role->name === 'admin') {
+            if (empty($data['region_id'])) {
+                return back()->withErrors([
+                    'region_id' => 'Wilayah wajib dipilih untuk akun Admin.',
+                ]);
+            }
+
+            $region = Region::where('id', $data['region_id'])
+                ->where('is_active', true)
+                ->first();
+
+            if (!$region) {
+                return back()->withErrors([
+                    'region_id' => 'Wilayah tidak ditemukan atau sedang tidak aktif.',
+                ]);
+            }
+
+            $regionId = $region->id;
+        }
+
         $oldData = [
             'name' => $user->name,
             'email' => $user->email,
             'phone' => $user->phone,
             'role' => $user->role?->name,
+            'region' => $user->region?->name,
         ];
 
         $user->update([
@@ -142,7 +201,10 @@ class UserManagementController extends Controller
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
             'role_id' => $role->id,
+            'region_id' => $regionId,
         ]);
+
+        $user->load('region');
 
         $this->writeAuditLog(
             $request,
@@ -155,6 +217,7 @@ class UserManagementController extends Controller
                     'email' => $user->email,
                     'phone' => $user->phone,
                     'role' => $role->name,
+                    'region' => $user->region?->name,
                 ],
             ]
         );
@@ -164,86 +227,82 @@ class UserManagementController extends Controller
             ->with('success', 'Data pengguna berhasil diperbarui.');
     }
 
-  
-public function toggleStatus(Request $request, string $id)
-{
-    $user = User::findOrFail($id);
+    public function toggleStatus(Request $request, string $id)
+    {
+        $user = User::findOrFail($id);
 
-    if ($user->id === Auth::id()) {
+        if ($user->id === Auth::id()) {
+            return redirect()
+                ->route('superadmin.users.index', [], 303)
+                ->withErrors([
+                    'status' => 'Kamu tidak dapat menonaktifkan akun yang sedang digunakan.',
+                ]);
+        }
+
+        if ($user->role?->name === 'superadmin') {
+            return redirect()
+                ->route('superadmin.users.index', [], 303)
+                ->withErrors([
+                    'status' => 'Akun Superadmin tidak dapat dinonaktifkan melalui menu ini.',
+                ]);
+        }
+
+        $oldStatus = $user->status;
+
+        $user->status = $user->status === 'active' ? 'inactive' : 'active';
+        $user->save();
+
+        $this->writeAuditLog(
+            $request,
+            'user_status_changed',
+            $user,
+            [
+                'name' => $user->name,
+                'before' => $oldStatus,
+                'after' => $user->status,
+            ]
+        );
+
         return redirect()
             ->route('superadmin.users.index', [], 303)
-            ->withErrors([
-                'status' => 'Kamu tidak dapat menonaktifkan akun yang sedang digunakan.',
-            ]);
+            ->with('success', 'Status pengguna berhasil diperbarui.');
     }
 
-    if ($user->role?->name === 'superadmin') {
+    public function resetPassword(Request $request, string $id)
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->id === Auth::id()) {
+            return redirect()
+                ->route('superadmin.users.index', [], 303)
+                ->withErrors([
+                    'password' => 'Gunakan pengaturan akun sendiri untuk mengganti password.',
+                ]);
+        }
+
+        $data = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user->update([
+            'password' => $data['password'],
+        ]);
+
+        $this->writeAuditLog(
+            $request,
+            'user_password_reset',
+            $user,
+            [
+                'name' => $user->name,
+                'email' => $user->email,
+                'message' => 'Password pengguna berhasil diatur ulang.',
+            ]
+        );
+
         return redirect()
             ->route('superadmin.users.index', [], 303)
-            ->withErrors([
-                'status' => 'Akun Superadmin tidak dapat dinonaktifkan melalui menu ini.',
-            ]);
+            ->with('success', 'Password pengguna berhasil diatur ulang.');
     }
-
-    $oldStatus = $user->status;
-
-    $user->status = $user->status === 'active' ? 'inactive' : 'active';
-    $user->save();
-
-    $this->writeAuditLog(
-        $request,
-        'user_status_changed',
-        $user,
-        [
-            'name' => $user->name,
-            'before' => $oldStatus,
-            'after' => $user->status,
-        ]
-    );
-
-    return redirect()
-        ->route('superadmin.users.index', [], 303)
-        ->with('success', 'Status pengguna berhasil diperbarui.');
-}
-
-
- 
-public function resetPassword(Request $request, string $id)
-{
-    $user = User::findOrFail($id);
-
-    if ($user->id === Auth::id()) {
-        return redirect()
-            ->route('superadmin.users.index', [], 303)
-            ->withErrors([
-                'password' => 'Gunakan pengaturan akun sendiri untuk mengganti password.',
-            ]);
-    }
-
-    $data = $request->validate([
-        'password' => ['required', 'string', 'min:8', 'confirmed'],
-    ]);
-
-    $user->update([
-        'password' => $data['password'],
-    ]);
-
-    $this->writeAuditLog(
-        $request,
-        'user_password_reset',
-        $user,
-        [
-            'name' => $user->name,
-            'email' => $user->email,
-            'message' => 'Password pengguna berhasil diatur ulang.',
-        ]
-    );
-
-    return redirect()
-        ->route('superadmin.users.index', [], 303)
-        ->with('success', 'Password pengguna berhasil diatur ulang.');
-}
-
 
     private function writeAuditLog(
         Request $request,
