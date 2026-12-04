@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Distribution extends Model
 {
@@ -13,6 +14,7 @@ class Distribution extends Model
 
     protected $fillable = [
         'campaign_id',
+        'region_id',
         'title',
         'distribution_date',
         'location',
@@ -55,6 +57,11 @@ class Distribution extends Model
         return $this->belongsTo(Campaign::class);
     }
 
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
+    }
+
     public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
@@ -65,10 +72,10 @@ class Distribution extends Model
         return $this->hasMany(DistributionDocument::class);
     }
 
-    public function goodnessStory(): \Illuminate\Database\Eloquent\Relations\HasOne
-{
-    return $this->hasOne(GoodnessStory::class, 'distribution_id');
-}
+    public function goodnessStory(): HasOne
+    {
+        return $this->hasOne(GoodnessStory::class, 'distribution_id');
+    }
 
     public function creator(): BelongsTo
     {

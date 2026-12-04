@@ -17,6 +17,7 @@ class User extends Authenticatable
         'phone',
         'password',
         'role_id',
+        'region_id',
         'status',
     ];
 
@@ -38,8 +39,13 @@ class User extends Authenticatable
         return $this->belongsTo(Role::class);
     }
 
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
+    }
+
     public function donations(): HasMany
-{
-    return $this->hasMany(Donation::class);
-}
+    {
+        return $this->hasMany(Donation::class);
+    }
 }
