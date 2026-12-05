@@ -4,9 +4,10 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import SuperadminLayout from '../../../Components/SuperadminLayout';
 import { ArrowLeft, Save } from 'lucide-react';
 
-export default function Create({ campaigns }) {
+export default function Create({ campaigns, regions }) {
     const { data, setData, post, processing, errors } = useForm({
         campaign_id: '',
+        region_id: '',
         title: '',
         distribution_date: '',
         location: '',
@@ -64,7 +65,9 @@ export default function Create({ campaigns }) {
                     borderRadius: 14,
                     padding: 28,
                 }}>
-                    <h2 style={{ marginTop: 0 }}>Form Rencana Penyaluran</h2>
+                    <h2 style={{ marginTop: 0 }}>
+                        Form Rencana Penyaluran
+                    </h2>
 
                     <p style={{ color: '#82958c', marginBottom: 28 }}>
                         Isi informasi kegiatan penyaluran yang akan dilaksanakan.
@@ -86,7 +89,30 @@ export default function Create({ campaigns }) {
                                 ))}
                             </select>
                             {errors.campaign_id && (
-                                <small style={{ color: 'red' }}>{errors.campaign_id}</small>
+                                <small style={{ color: 'red' }}>
+                                    {errors.campaign_id}
+                                </small>
+                            )}
+                        </label>
+
+                        <label style={labelStyle}>
+                            Wilayah Penyaluran *
+                            <select
+                                value={data.region_id}
+                                onChange={e => setData('region_id', e.target.value)}
+                                style={fieldStyle}
+                            >
+                                <option value="">Pilih wilayah</option>
+                                {regions.map(region => (
+                                    <option key={region.id} value={region.id}>
+                                        {region.name}
+                                    </option>
+                                ))}
+                            </select>
+                            {errors.region_id && (
+                                <small style={{ color: 'red' }}>
+                                    {errors.region_id}
+                                </small>
                             )}
                         </label>
 
@@ -99,7 +125,9 @@ export default function Create({ campaigns }) {
                                 style={fieldStyle}
                             />
                             {errors.title && (
-                                <small style={{ color: 'red' }}>{errors.title}</small>
+                                <small style={{ color: 'red' }}>
+                                    {errors.title}
+                                </small>
                             )}
                         </label>
 
@@ -112,7 +140,9 @@ export default function Create({ campaigns }) {
                                 style={fieldStyle}
                             />
                             {errors.distribution_date && (
-                                <small style={{ color: 'red' }}>{errors.distribution_date}</small>
+                                <small style={{ color: 'red' }}>
+                                    {errors.distribution_date}
+                                </small>
                             )}
                         </label>
 
@@ -125,7 +155,9 @@ export default function Create({ campaigns }) {
                                 style={fieldStyle}
                             />
                             {errors.location && (
-                                <small style={{ color: 'red' }}>{errors.location}</small>
+                                <small style={{ color: 'red' }}>
+                                    {errors.location}
+                                </small>
                             )}
                         </label>
 
@@ -139,7 +171,9 @@ export default function Create({ campaigns }) {
                                 style={fieldStyle}
                             />
                             {errors.planned_quantity && (
-                                <small style={{ color: 'red' }}>{errors.planned_quantity}</small>
+                                <small style={{ color: 'red' }}>
+                                    {errors.planned_quantity}
+                                </small>
                             )}
                         </label>
 
@@ -151,7 +185,8 @@ export default function Create({ campaigns }) {
                             color: '#64786d',
                             fontSize: 13,
                         }}>
-                            Status awal: Direncanakan. Jumlah realisasi dan biaya akan diisi setelah kegiatan dilaksanakan.
+                            Status awal: Direncanakan. Jumlah realisasi dan biaya
+                            akan diisi setelah kegiatan dilaksanakan.
                         </div>
 
                         <div style={{
@@ -184,7 +219,8 @@ export default function Create({ campaigns }) {
                                     borderRadius: 8,
                                     background: '#16734f',
                                     color: 'white',
-                                    cursor: 'pointer',
+                                    cursor: processing ? 'not-allowed' : 'pointer',
+                                    opacity: processing ? 0.7 : 1,
                                 }}
                             >
                                 <Save size={17} />

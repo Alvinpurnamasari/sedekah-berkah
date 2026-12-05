@@ -15,6 +15,11 @@ class DistributionController extends Controller
      */
     public function index(Request $request)
     {
+        abort_unless(
+            auth()->user()->region_id,
+            403,
+            'Akun Admin belum memiliki wilayah.'
+        );
         $distributions = DB::table('distributions')
             ->leftJoin(
                 'campaigns',
@@ -26,7 +31,7 @@ class DistributionController extends Controller
                 'distributions.*',
                 'campaigns.title as campaign_title'
             )
-            ->where('distributions.created_by', auth()->id())
+            ->where('distributions.region_id', auth()->user()->region_id)
             ->when($request->search, function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('distributions.title', 'like', "%{$search}%")
@@ -53,7 +58,13 @@ class DistributionController extends Controller
      */
     public function create()
     {
-        $campaigns = DB::table('campaigns')
+    abort_unless(
+        auth()->user()->region_id,
+        403,
+        'Akun Admin belum memiliki wilayah.'
+    );
+
+    $campaigns = DB::table('campaigns')
             ->whereIn('status', ['published', 'active'])
             ->orderBy('title')
             ->get(['id', 'title']);
@@ -68,6 +79,11 @@ class DistributionController extends Controller
      */
     public function store(Request $request)
     {
+        abort_unless(
+            auth()->user()->region_id,
+            403,
+            'Akun Admin belum memiliki wilayah.'
+        );
         $validated = $request->validate([
             'campaign_id' => ['required', 'exists:campaigns,id'],
             'title' => ['required', 'string', 'max:255'],
@@ -107,6 +123,7 @@ class DistributionController extends Controller
                 'status' => 'planned',
                 'report_status' => 'draft',
                 'created_by' => auth()->id(),
+                'region_id' => auth()->user()->region_id,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -138,18 +155,21 @@ class DistributionController extends Controller
     public function submitBudget(Request $request, string $id)
     {
         DB::transaction(function () use ($id, $request) {
+            abort_unless(
+                auth()->user()->region_id,
+                403,
+                'Akun Admin belum memiliki wilayah.'
+            );
+            
             $distribution = DB::table('distributions')
                 ->where('id', $id)
+                ->where('region_id', auth()->user()->region_id)
                 ->lockForUpdate()
                 ->first();
 
             abort_if(!$distribution, 404);
 
-            abort_if(
-                (string) $distribution->created_by !== (string) auth()->id(),
-                403,
-                'Anda hanya dapat mengajukan anggaran rencana yang Anda buat.'
-            );
+            
             abort_if(
                 !in_array($distribution->budget_status, ['draft', 'revision', 'rejected']),
                 403,
@@ -170,15 +190,16 @@ class DistributionController extends Controller
             );
 
             DB::table('distributions')
-                ->where('id', $id)
-                ->update([
-                    'budget_status' => 'pending',
-                    'approved_budget' => null,
-                    'budget_reviewed_by' => null,
-                    'budget_reviewed_at' => null,
-                    'budget_revision_note' => null,
-                    'updated_at' => now(),
-                ]);
+            ->where('id', $id)
+            ->where('region_id', auth()->user()->region_id)
+            ->update([
+                'budget_status' => 'pending',
+                'approved_budget' => null,
+                'budget_reviewed_by' => null,
+                'budget_reviewed_at' => null,
+                'budget_revision_note' => null,
+                'updated_at' => now(),
+            ]);
 
             DB::table('audit_logs')->insert([
                 'user_id' => auth()->id(),
@@ -207,6 +228,12 @@ class DistributionController extends Controller
      */
     public function show(string $id)
     {
+        abort_unless(
+            auth()->user()->region_id,
+            403,
+            'Akun Admin belum memiliki wilayah.'
+        );
+
         $distribution = DB::table('distributions')
             ->leftJoin(
                 'campaigns',
@@ -215,6 +242,7 @@ class DistributionController extends Controller
                 'campaigns.id'
             )
             ->where('distributions.id', $id)
+            ->where('distributions.region_id', auth()->user()->region_id)
             ->select(
                 'distributions.*',
                 'campaigns.title as campaign_title'
@@ -222,11 +250,6 @@ class DistributionController extends Controller
             ->first();
 
         abort_if(!$distribution, 404);
-        abort_if(
-            (string) $distribution->created_by !== (string) auth()->id(),
-            403,
-            'Anda tidak memiliki akses ke kegiatan penyaluran ini.'
-        );
 
         $expenses = DB::table('expenses')
             ->where('distribution_id', $id)
@@ -238,21 +261,21 @@ class DistributionController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-            $realExpenses = $expenses->filter(function ($expense) {
-                return !(bool) $expense->is_simulated;
-            });
-            
-            $expenseSummary = [
-                'total' => (int) $realExpenses->sum('amount'),
-            
-                'approved' => (int) $realExpenses
-                    ->where('approval_status', 'approved')
-                    ->sum('amount'),
-            
-                'pending' => (int) $realExpenses
-                    ->where('approval_status', 'pending')
-                    ->sum('amount'),
-            ];
+        $realExpenses = $expenses->filter(function ($expense) {
+            return !(bool) $expense->is_simulated;
+        });
+
+        $expenseSummary = [
+            'total' => (int) $realExpenses->sum('amount'),
+
+            'approved' => (int) $realExpenses
+                ->where('approval_status', 'approved')
+                ->sum('amount'),
+
+            'pending' => (int) $realExpenses
+                ->where('approval_status', 'pending')
+                ->sum('amount'),
+        ];
 
         return Inertia::render('Admin/Distributions/Show', [
             'distribution' => $distribution,
@@ -262,106 +285,110 @@ class DistributionController extends Controller
         ]);
     }
 
+
     /**
      * Menyimpan realisasi kegiatan.
      */
     
-public function saveRealization(Request $request, string $id)
-{
-    $validated = $request->validate([
-        'actual_quantity' => ['required', 'integer', 'min:0'],
-        'status' => ['required', 'in:ongoing,completed'],
-    ]);
 
-    DB::transaction(function () use ($validated, $id, $request) {
-        $distribution = DB::table('distributions')
-            ->where('id', $id)
-            ->lockForUpdate()
-            ->first();
-
-        abort_if(!$distribution, 404);
-
-        abort_if(
-            (string) $distribution->created_by !== (string) auth()->id(),
-            403,
-            'Anda tidak memiliki akses ke kegiatan penyaluran ini.'
-        );
-
-        abort_if(
-            (bool) $distribution->is_simulated,
-            403,
-            'Data simulasi tidak dapat dicatat sebagai realisasi keuangan.'
-        );
-
-        abort_if(
-            $distribution->budget_status !== 'approved',
-            403,
-            'Realisasi belum dapat dilakukan karena anggaran belum disetujui Superadmin.'
-        );
-
-        abort_if(
-            !in_array($distribution->status, ['planned', 'ongoing']) ||
-            !in_array($distribution->report_status, ['draft', 'revision']),
-            403,
-            'Realisasi tidak dapat diubah karena laporan sudah diajukan atau disetujui.'
-        );
-
-        // Hitung pengeluaran nyata yang sudah disetujui dan dibayar.
-        $paidTotal = (int) DB::table('expenses')
-            ->where('distribution_id', $id)
-            ->where('approval_status', 'approved')
-            ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
-            ->sum('amount');
-
-        $approvedBudget = (int) $distribution->approved_budget;
-
-        abort_if(
-            $paidTotal > $approvedBudget,
-            422,
-            'Total pengeluaran yang dibayar melebihi anggaran yang disetujui.'
-        );
-
-        $before = [
-            'actual_quantity' => $distribution->actual_quantity,
-            'total_cost' => $distribution->total_cost,
-            'status' => $distribution->status,
-        ];
-
-        DB::table('distributions')
-            ->where('id', $id)
-            ->update([
-                'actual_quantity' => $validated['actual_quantity'],
-                'total_cost' => $paidTotal,
-                'status' => $validated['status'],
-                'updated_at' => now(),
-            ]);
-
-        DB::table('audit_logs')->insert([
-            'user_id' => auth()->id(),
-            'action' => 'distribution_realization_updated',
-            'entity_type' => 'distribution',
-            'entity_id' => $id,
-            'metadata' => json_encode([
-                'before' => $before,
-                'after' => [
-                    'actual_quantity' => $validated['actual_quantity'],
-                    'total_cost' => $paidTotal,
-                    'status' => $validated['status'],
-                ],
-            ]),
-            'ip_address' => $request->ip(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-    });
-
-    return redirect()
-        ->route('admin.distributions.show', $id)
-        ->with('success', 'Realisasi penyaluran berhasil disimpan.');
-}
-
-
+     public function saveRealization(Request $request, string $id)
+     {
+         $validated = $request->validate([
+             'actual_quantity' => ['required', 'integer', 'min:0'],
+             'status' => ['required', 'in:ongoing,completed'],
+         ]);
+     
+         DB::transaction(function () use ($validated, $id, $request) {
+     
+             abort_unless(
+                 auth()->user()->region_id,
+                 403,
+                 'Akun Admin belum memiliki wilayah.'
+             );
+     
+             $distribution = DB::table('distributions')
+                 ->where('id', $id)
+                 ->where('region_id', auth()->user()->region_id)
+                 ->lockForUpdate()
+                 ->first();
+     
+             abort_if(!$distribution, 404);
+     
+             abort_if(
+                 (bool) $distribution->is_simulated,
+                 403,
+                 'Data simulasi tidak dapat dicatat sebagai realisasi keuangan.'
+             );
+     
+             abort_if(
+                 $distribution->budget_status !== 'approved',
+                 403,
+                 'Realisasi belum dapat dilakukan karena anggaran belum disetujui Superadmin.'
+             );
+     
+             abort_if(
+                 !in_array($distribution->status, ['planned', 'ongoing']) ||
+                 !in_array($distribution->report_status, ['draft', 'revision']),
+                 403,
+                 'Realisasi tidak dapat diubah karena laporan sudah diajukan atau disetujui.'
+             );
+     
+             // Hitung pengeluaran nyata yang sudah disetujui dan dibayar.
+             $paidTotal = (int) DB::table('expenses')
+                 ->where('distribution_id', $id)
+                 ->where('approval_status', 'approved')
+                 ->where('payment_status', 'paid')
+                 ->where('is_simulated', false)
+                 ->sum('amount');
+     
+             $approvedBudget = (int) $distribution->approved_budget;
+     
+             abort_if(
+                 $paidTotal > $approvedBudget,
+                 422,
+                 'Total pengeluaran yang dibayar melebihi anggaran yang disetujui.'
+             );
+     
+             $before = [
+                 'actual_quantity' => $distribution->actual_quantity,
+                 'total_cost' => $distribution->total_cost,
+                 'status' => $distribution->status,
+             ];
+     
+             DB::table('distributions')
+                 ->where('id', $id)
+                 ->where('region_id', auth()->user()->region_id)
+                 ->update([
+                     'actual_quantity' => $validated['actual_quantity'],
+                     'total_cost' => $paidTotal,
+                     'status' => $validated['status'],
+                     'updated_at' => now(),
+                 ]);
+     
+             DB::table('audit_logs')->insert([
+                 'user_id' => auth()->id(),
+                 'action' => 'distribution_realization_updated',
+                 'entity_type' => 'distribution',
+                 'entity_id' => $id,
+                 'metadata' => json_encode([
+                     'before' => $before,
+                     'after' => [
+                         'actual_quantity' => $validated['actual_quantity'],
+                         'total_cost' => $paidTotal,
+                         'status' => $validated['status'],
+                     ],
+                 ]),
+                 'ip_address' => $request->ip(),
+                 'created_at' => now(),
+                 'updated_at' => now(),
+             ]);
+         });
+     
+         return redirect()
+             ->route('admin.distributions.show', $id)
+             ->with('success', 'Realisasi penyaluran berhasil disimpan.');
+     }
+ 
 /**
  * Mengunggah dokumentasi foto atau video penyaluran.
  */
@@ -378,17 +405,18 @@ public function uploadDocument(Request $request, string $id)
         'document_date' => ['nullable', 'date'],
     ]);
 
+    abort_unless(
+        auth()->user()->region_id,
+        403,
+        'Akun Admin belum memiliki wilayah.'
+    );
+
     $distribution = DB::table('distributions')
         ->where('id', $id)
+        ->where('region_id', auth()->user()->region_id)
         ->first();
 
     abort_if(!$distribution, 404);
-
-    abort_if(
-        (string) $distribution->created_by !== (string) auth()->id(),
-        403,
-        'Anda tidak memiliki akses ke kegiatan penyaluran ini.'
-    );
 
     abort_if(
         !in_array($distribution->report_status, ['draft', 'revision']),
@@ -398,6 +426,7 @@ public function uploadDocument(Request $request, string $id)
 
     $file = $request->file('media');
     $mimeType = $file->getMimeType();
+
     $fileType = str_starts_with($mimeType, 'video/')
         ? 'video'
         : 'photo';
@@ -419,6 +448,20 @@ public function uploadDocument(Request $request, string $id)
             $fileType,
             $request
         ) {
+            $distribution = DB::table('distributions')
+                ->where('id', $id)
+                ->where('region_id', auth()->user()->region_id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_if(!$distribution, 404);
+
+            abort_if(
+                !in_array($distribution->report_status, ['draft', 'revision']),
+                403,
+                'Dokumentasi tidak dapat diubah karena laporan sudah diajukan atau disetujui.'
+            );
+
             $documentId = DB::table('distribution_documents')
                 ->insertGetId([
                     'distribution_id' => $id,
@@ -458,87 +501,101 @@ public function uploadDocument(Request $request, string $id)
         ->with('success', 'Dokumentasi berhasil diunggah.');
 }
 
+/**
+ * Menghapus dokumentasi penyaluran.
+ */
+public function deleteDocument(string $id, int $documentId)
+{
+    $regionId = auth()->user()->region_id;
 
-    /**
-     * Menghapus dokumentasi penyaluran.
-     */
-    public function deleteDocument(string $id, int $documentId)
-    {
+    abort_unless(
+        $regionId,
+        403,
+        'Akun Admin belum memiliki wilayah.'
+    );
+
+    $document = DB::transaction(function () use ($id, $documentId, $regionId) {
+        // Pastikan kegiatan penyaluran berada di wilayah Admin.
         $distribution = DB::table('distributions')
             ->where('id', $id)
+            ->where('region_id', $regionId)
+            ->lockForUpdate()
             ->first();
 
         abort_if(!$distribution, 404);
 
-        abort_if(
-            (string) $distribution->created_by !== (string) auth()->id(),
-            403,
-            'Anda tidak memiliki akses ke kegiatan penyaluran ini.'
-        );
-
+        // Dokumentasi hanya dapat dihapus selama laporan masih bisa diedit.
         abort_if(
             !in_array($distribution->report_status, ['draft', 'revision']),
             403,
             'Dokumentasi tidak dapat dihapus karena laporan sudah diajukan atau disetujui.'
         );
 
+        // Pastikan dokumen memang milik kegiatan penyaluran tersebut.
         $document = DB::table('distribution_documents')
             ->where('id', $documentId)
             ->where('distribution_id', $id)
+            ->lockForUpdate()
             ->first();
 
         abort_if(!$document, 404);
 
-        DB::transaction(function () use ($document, $id, $documentId) {
-            DB::table('distribution_documents')
-                ->where('id', $documentId)
-                ->delete();
+        DB::table('distribution_documents')
+            ->where('id', $documentId)
+            ->where('distribution_id', $id)
+            ->delete();
 
-            DB::table('audit_logs')->insert([
-                'user_id' => auth()->id(),
-                'action' => 'distribution_document_deleted',
-                'entity_type' => 'distribution',
-                'entity_id' => $id,
-                'metadata' => json_encode([
-                    'document_id' => $documentId,
-                    'file_path' => $document->file_path,
-                    'caption' => $document->caption,
-                    'actor' => 'admin',
-                ]),
-                'ip_address' => request()->ip(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        });
+        // Catat aktivitas penghapusan untuk kebutuhan audit.
+        DB::table('audit_logs')->insert([
+            'user_id' => auth()->id(),
+            'action' => 'distribution_document_deleted',
+            'entity_type' => 'distribution',
+            'entity_id' => $id,
+            'metadata' => json_encode([
+                'document_id' => $documentId,
+                'file_path' => $document->file_path,
+                'caption' => $document->caption,
+                'actor' => 'admin',
+            ]),
+            'ip_address' => request()->ip(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
-        // Hapus file dari penyimpanan privat maupun penyimpanan lama.
-        Storage::disk('local')->delete($document->file_path);
-        Storage::disk('public')->delete($document->file_path);
+        return $document;
+    });
 
-        return redirect()
-            ->route('admin.distributions.show', $id)
-            ->with('success', 'Dokumentasi berhasil dihapus.');
-    }
+    // Hapus file dari penyimpanan privat maupun penyimpanan lama.
+    Storage::disk('local')->delete($document->file_path);
+    Storage::disk('public')->delete($document->file_path);
 
-    /**
-     * Mengajukan laporan kepada Superadmin.
-     */
-    
+    return redirect()
+        ->route('admin.distributions.show', $id)
+        ->with('success', 'Dokumentasi berhasil dihapus.');
+}
+
+/**
+ * Mengajukan laporan kepada Superadmin.
+ */
 public function submitReport(string $id)
 {
-    DB::transaction(function () use ($id) {
+    $regionId = auth()->user()->region_id;
+
+    abort_unless(
+        $regionId,
+        403,
+        'Akun Admin belum memiliki wilayah.'
+    );
+
+    DB::transaction(function () use ($id, $regionId) {
+        // Ambil kegiatan penyaluran sesuai wilayah Admin.
         $distribution = DB::table('distributions')
             ->where('id', $id)
+            ->where('region_id', $regionId)
             ->lockForUpdate()
             ->first();
 
         abort_if(!$distribution, 404);
-
-        abort_if(
-            (string) $distribution->created_by !== (string) auth()->id(),
-            403,
-            'Anda tidak memiliki akses ke kegiatan penyaluran ini.'
-        );
 
         abort_if(
             (bool) $distribution->is_simulated,
@@ -564,6 +621,7 @@ public function submitReport(string $id)
             'Laporan sudah diajukan atau sudah disetujui.'
         );
 
+        // Pastikan tersedia minimal satu dokumentasi.
         $documentCount = DB::table('distribution_documents')
             ->where('distribution_id', $id)
             ->count();
@@ -574,13 +632,16 @@ public function submitReport(string $id)
             'Unggah minimal satu dokumentasi sebelum mengajukan laporan.'
         );
 
+        // Ubah status laporan menjadi menunggu pemeriksaan Superadmin.
         DB::table('distributions')
             ->where('id', $id)
+            ->where('region_id', $regionId)
             ->update([
                 'report_status' => 'pending',
                 'updated_at' => now(),
             ]);
 
+        // Catat aktivitas pengajuan laporan.
         DB::table('audit_logs')->insert([
             'user_id' => auth()->id(),
             'action' => 'distribution_report_submitted',
@@ -602,5 +663,4 @@ public function submitReport(string $id)
         ->route('admin.distributions.show', $id)
         ->with('success', 'Laporan penyaluran berhasil diajukan kepada Superadmin.');
 }
-
 }

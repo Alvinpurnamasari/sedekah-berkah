@@ -66,68 +66,84 @@ class DistributionController extends Controller
     }
 
 
-public function create()
-{
-    $campaigns = DB::table('campaigns')
-        ->whereIn('status', ['active', 'published'])
-        ->orderBy('title')
-        ->get(['id', 'title']);
 
-    return Inertia::render('Superadmin/Distributions/Create', [
-        'campaigns' => $campaigns,
-    ]);
-}
-
-public function store(Request $request)
-{
-    $validated = $request->validate([
-        'campaign_id' => ['required', 'exists:campaigns,id'],
-        'title' => ['required', 'string', 'max:255'],
-        'distribution_date' => ['required', 'date'],
-        'location' => ['required', 'string', 'max:255'],
-        'planned_quantity' => ['required', 'integer', 'min:1'],
-    ]);
-
-    DB::transaction(function () use ($validated) {
-        $id = (string) \Illuminate\Support\Str::uuid();
-
-        DB::table('distributions')->insert([
-            'id' => $id,
-            'campaign_id' => $validated['campaign_id'],
-            'title' => $validated['title'],
-            'distribution_date' => $validated['distribution_date'],
-            'location' => $validated['location'],
-            'planned_quantity' => $validated['planned_quantity'],
-            'actual_quantity' => 0,
-            'total_cost' => 0,
-            'is_simulated' => false,
-            'status' => 'planned',
-            'report_status' => 'draft',
-            'created_by' => auth()->id(),
-            'created_at' => now(),
-            'updated_at' => now(),
+    public function create()
+    {
+        $campaigns = DB::table('campaigns')
+            ->whereIn('status', ['active', 'published'])
+            ->orderBy('title')
+            ->get(['id', 'title']);
+    
+        $regions = DB::table('regions')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+    
+        return Inertia::render('Superadmin/Distributions/Create', [
+            'campaigns' => $campaigns,
+            'regions' => $regions,
         ]);
+    }
+    
 
-        DB::table('audit_logs')->insert([
-            'user_id' => auth()->id(),
-            'action' => 'distribution_created',
-            'entity_type' => 'distribution',
-            'entity_id' => $id,
-            'metadata' => json_encode([
-                'title' => $validated['title'],
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'campaign_id' => ['required', 'exists:campaigns,id'],
+            'region_id' => [
+                'required',
+                'uuid',
+                'exists:regions,id,is_active,1',
+            ],
+            'title' => ['required', 'string', 'max:255'],
+            'distribution_date' => ['required', 'date'],
+            'location' => ['required', 'string', 'max:255'],
+            'planned_quantity' => ['required', 'integer', 'min:1'],
+        ]);
+    
+        DB::transaction(function () use ($validated, $request) {
+            $id = (string) \Illuminate\Support\Str::uuid();
+    
+            DB::table('distributions')->insert([
+                'id' => $id,
                 'campaign_id' => $validated['campaign_id'],
+                'region_id' => $validated['region_id'],
+                'title' => $validated['title'],
+                'distribution_date' => $validated['distribution_date'],
                 'location' => $validated['location'],
-            ]),
-            'ip_address' => request()->ip(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-    });
-
-    return redirect()
-        ->route('superadmin.distributions.index')
-        ->with('success', 'Rencana penyaluran berhasil dibuat.');
-}
+                'planned_quantity' => $validated['planned_quantity'],
+                'actual_quantity' => 0,
+                'total_cost' => 0,
+                'is_simulated' => false,
+                'status' => 'planned',
+                'report_status' => 'draft',
+                'created_by' => auth()->id(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+    
+            DB::table('audit_logs')->insert([
+                'user_id' => auth()->id(),
+                'action' => 'distribution_created',
+                'entity_type' => 'distribution',
+                'entity_id' => $id,
+                'metadata' => json_encode([
+                    'title' => $validated['title'],
+                    'campaign_id' => $validated['campaign_id'],
+                    'region_id' => $validated['region_id'],
+                    'location' => $validated['location'],
+                ]),
+                'ip_address' => $request->ip(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
+    
+        return redirect()
+            ->route('superadmin.distributions.index')
+            ->with('success', 'Rencana penyaluran berhasil dibuat.');
+    }
+    
 
 public function show(string $id)
 {
