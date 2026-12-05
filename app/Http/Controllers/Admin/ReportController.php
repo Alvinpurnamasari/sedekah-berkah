@@ -11,11 +11,17 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
-        $adminId = auth()->id();
+        $regionId = auth()->user()->region_id;
+
+        abort_unless(
+            $regionId,
+            403,
+            'Akun Admin belum memiliki wilayah.'
+        );
 
         $baseQuery = DB::table('distributions')
-            ->where('distributions.is_simulated', false)
-            ->where('distributions.created_by', $adminId);
+            ->where('distributions.region_id', $regionId)
+            ->where('distributions.is_simulated', false);
 
         // Ringkasan status laporan
         $summary = [
@@ -46,8 +52,8 @@ class ReportController extends Controller
                 '=',
                 'campaigns.id'
             )
+            ->where('distributions.region_id', $regionId)
             ->where('distributions.is_simulated', false)
-            ->where('distributions.created_by', $adminId)
             ->select(
                 'distributions.id',
                 'distributions.title',
@@ -62,7 +68,6 @@ class ReportController extends Controller
                 'distributions.report_reviewed_at',
                 'campaigns.title as campaign_title'
             );
-            
 
         // Pencarian
         if ($request->filled('search')) {

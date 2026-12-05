@@ -101,6 +101,20 @@ class DistributionController extends Controller
             'planned_quantity' => ['required', 'integer', 'min:1'],
         ]);
     
+        $campaignValid = DB::table('campaigns')
+            ->where('id', $validated['campaign_id'])
+            ->whereIn('status', ['active', 'published'])
+            ->where(function ($query) use ($validated) {
+                $query->whereNull('region_id')
+                    ->orWhere('region_id', $validated['region_id']);
+            })
+            ->exists();
+
+        abort_unless(
+            $campaignValid,
+            422,
+            'Campaign tidak aktif atau tidak sesuai dengan wilayah penyaluran.'
+        );
         DB::transaction(function () use ($validated, $request) {
             $id = (string) \Illuminate\Support\Str::uuid();
     
@@ -420,6 +434,26 @@ public function update(Request $request, string $id)
         'location' => ['required', 'string', 'max:255'],
         'planned_quantity' => ['required', 'integer', 'min:1'],
     ]);
+    $distribution = DB::table('distributions')
+    ->where('id', $id)
+    ->first();
+
+        abort_if(!$distribution, 404);
+
+        $campaignValid = DB::table('campaigns')
+            ->where('id', $validated['campaign_id'])
+            ->whereIn('status', ['active', 'published'])
+            ->where(function ($query) use ($distribution) {
+                $query->whereNull('region_id')
+                    ->orWhere('region_id', $distribution->region_id);
+            })
+            ->exists();
+
+        abort_unless(
+            $campaignValid,
+            422,
+            'Campaign tidak aktif atau tidak sesuai dengan wilayah penyaluran.'
+        );
 
     DB::transaction(function () use ($validated, $id) {
         $distribution = DB::table('distributions')
@@ -655,8 +689,12 @@ public function uploadDocument(Request $request, string $id)
         ->with('success', 'Dokumentasi kegiatan berhasil diunggah.');
 }
 
-public function deleteDocument(string $id, int $documentId)
+public function deleteDocument(Request $request, string $id, int $documentId)
 {
+    $validated = $request->validate([
+        'reason' => ['nullable', 'string', 'max:1000'],
+    ]);
+
     $document = DB::table('distribution_documents')
         ->where('id', $documentId)
         ->where('distribution_id', $id)
@@ -664,9 +702,30 @@ public function deleteDocument(string $id, int $documentId)
 
     abort_if(!$document, 404);
 
-    DB::transaction(function () use ($document, $id, $documentId) {
+    $distribution = DB::table('distributions')
+        ->where('id', $id)
+        ->first();
+
+    abort_if(!$distribution, 404);
+
+    // Dokumentasi publik wajib memiliki alasan penghapusan.
+    if ((bool) $document->is_public) {
+        validator($validated, [
+            'reason' => ['required', 'string', 'min:5', 'max:1000'],
+        ])->validate();
+    }
+
+    DB::transaction(function () use (
+        $document,
+        $distribution,
+        $id,
+        $documentId,
+        $validated,
+        $request
+    ) {
         DB::table('distribution_documents')
             ->where('id', $documentId)
+            ->where('distribution_id', $id)
             ->delete();
 
         DB::table('audit_logs')->insert([
@@ -678,14 +737,16 @@ public function deleteDocument(string $id, int $documentId)
                 'document_id' => $documentId,
                 'file_path' => $document->file_path,
                 'caption' => $document->caption,
+                'was_public' => (bool) $document->is_public,
+                'distribution_title' => $distribution->title,
+                'reason' => $validated['reason'] ?? null,
             ]),
-            'ip_address' => request()->ip(),
+            'ip_address' => $request->ip(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
     });
 
-   // Hapus file dari penyimpanan privat maupun penyimpanan lama.
     Storage::disk('local')->delete($document->file_path);
     Storage::disk('public')->delete($document->file_path);
 
@@ -693,6 +754,7 @@ public function deleteDocument(string $id, int $documentId)
         ->route('superadmin.distributions.show', $id)
         ->with('success', 'Dokumentasi berhasil dihapus.');
 }
+
 
 
 public function toggleDocumentVisibility(string $id, int $documentId)
@@ -851,6 +913,12 @@ public function requestRevision(Request $request, string $id)
             ->first();
 
         abort_if(!$distribution, 404);
+
+        abort_if(
+            (bool) $distribution->is_simulated,
+            403,
+            'Data simulasi tidak dapat diperiksa atau diminta revisi.'
+        );
 
         abort_if(
             $distribution->report_status !== 'pending',

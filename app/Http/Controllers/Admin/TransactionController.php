@@ -20,18 +20,24 @@ class TransactionController extends Controller
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
         ]);
 
-        // Ringkasan transaksi riil, tidak termasuk data simulasi.
+        $regionId = auth()->user()->region_id;
+        abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+
+        // Ringkasan transaksi riil berdasarkan wilayah Admin.
         $summaryData = DB::table('donations')
-            ->where('is_simulated', false)
+            ->join('campaigns', 'campaigns.id', '=', 'donations.campaign_id')
+            ->where('campaigns.region_id', $regionId)
+            ->where('donations.is_simulated', false)
             ->selectRaw("
                 COUNT(*) as total,
-                SUM(CASE WHEN payment_status = 'paid' THEN 1 ELSE 0 END) as paid,
-                SUM(CASE WHEN payment_status = 'pending' THEN 1 ELSE 0 END) as pending,
-                SUM(CASE WHEN payment_status = 'failed' THEN 1 ELSE 0 END) as failed,
-                SUM(CASE WHEN payment_status = 'expired' THEN 1 ELSE 0 END) as expired
+                SUM(CASE WHEN donations.payment_status = 'paid' THEN 1 ELSE 0 END) as paid,
+                SUM(CASE WHEN donations.payment_status = 'pending' THEN 1 ELSE 0 END) as pending,
+                SUM(CASE WHEN donations.payment_status = 'failed' THEN 1 ELSE 0 END) as failed,
+                SUM(CASE WHEN donations.payment_status = 'expired' THEN 1 ELSE 0 END) as expired
             ")
             ->first();
 
+        // Daftar transaksi berdasarkan wilayah Admin.
         $query = DB::table('donations')
             ->join('campaigns', 'campaigns.id', '=', 'donations.campaign_id')
             ->leftJoin(
@@ -40,6 +46,7 @@ class TransactionController extends Controller
                 '=',
                 'donations.beneficiary_target_id'
             )
+            ->where('campaigns.region_id', $regionId)
             ->select(
                 'donations.id',
                 'donations.donation_code',
@@ -123,6 +130,9 @@ class TransactionController extends Controller
 
     public function show(string $id)
     {
+        $regionId = auth()->user()->region_id;
+        abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+
         $transaction = DB::table('donations')
             ->join('campaigns', 'campaigns.id', '=', 'donations.campaign_id')
             ->leftJoin(
@@ -132,6 +142,8 @@ class TransactionController extends Controller
                 'donations.beneficiary_target_id'
             )
             ->where('donations.id', $id)
+            ->where('campaigns.region_id', $regionId)
+            ->where('donations.is_simulated', false)
             ->select(
                 'donations.id',
                 'donations.donation_code',
@@ -152,6 +164,8 @@ class TransactionController extends Controller
 
         abort_if(!$transaction, 404);
 
+        // Riwayat pembayaran hanya diambil setelah transaksi
+        // terbukti termasuk wilayah Admin yang sedang login.
         $payment = DB::table('payment_transactions')
             ->where('donation_id', $id)
             ->latest('created_at')

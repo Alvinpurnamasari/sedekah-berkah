@@ -11,6 +11,15 @@ class DocumentationController extends Controller
 {
     public function index(Request $request)
     {
+        $regionId = auth()->user()->region_id;
+
+        abort_unless(
+            $regionId,
+            403,
+            'Akun Admin belum memiliki wilayah.'
+        );
+
+        // Query utama dokumentasi berdasarkan wilayah.
         $query = DB::table('distribution_documents')
             ->join(
                 'distributions',
@@ -18,7 +27,7 @@ class DocumentationController extends Controller
                 '=',
                 'distributions.id'
             )
-            ->join(
+            ->leftJoin(
                 'campaigns',
                 'distributions.campaign_id',
                 '=',
@@ -37,8 +46,8 @@ class DocumentationController extends Controller
                 'campaigns.id as campaign_id',
                 'campaigns.title as campaign_title'
             )
-            ->where('distributions.is_simulated', false)
-            ->where('distributions.created_by', auth()->id());
+            ->where('distributions.region_id', $regionId)
+            ->where('distributions.is_simulated', false);
 
         // Filter jenis dokumentasi.
         if (in_array($request->file_type, ['photo', 'video'])) {
@@ -97,7 +106,7 @@ class DocumentationController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        // Daftar program untuk filter.
+        // Daftar program yang memiliki penyaluran di wilayah Admin.
         $campaigns = DB::table('campaigns')
             ->join(
                 'distributions',
@@ -105,55 +114,40 @@ class DocumentationController extends Controller
                 '=',
                 'distributions.campaign_id'
             )
+            ->where('distributions.region_id', $regionId)
             ->where('distributions.is_simulated', false)
-            ->where('distributions.created_by', auth()->id())
             ->select('campaigns.id', 'campaigns.title')
             ->distinct()
             ->orderBy('campaigns.title')
             ->get();
 
-        // Daftar kegiatan untuk filter.
+        // Daftar kegiatan penyaluran di wilayah Admin.
         $distributions = DB::table('distributions')
+            ->where('region_id', $regionId)
             ->where('is_simulated', false)
-            ->where('created_by', auth()->id())
             ->select('id', 'title', 'campaign_id')
             ->orderByDesc('created_at')
             ->get();
 
-        // Ringkasan dokumentasi.
-        $summary = [
-            'total' => DB::table('distribution_documents')
-                ->join(
-                    'distributions',
-                    'distribution_documents.distribution_id',
-                    '=',
-                    'distributions.id'
-                )
-                ->where('distributions.is_simulated', false)
-                ->where('distributions.created_by', auth()->id())
-                ->count(),
+        // Ringkasan dokumentasi berdasarkan wilayah.
+        $summaryQuery = DB::table('distribution_documents')
+            ->join(
+                'distributions',
+                'distribution_documents.distribution_id',
+                '=',
+                'distributions.id'
+            )
+            ->where('distributions.region_id', $regionId)
+            ->where('distributions.is_simulated', false);
 
-            'photos' => DB::table('distribution_documents')
-                ->join(
-                    'distributions',
-                    'distribution_documents.distribution_id',
-                    '=',
-                    'distributions.id'
-                )
-                ->where('distributions.is_simulated', false)
-                ->where('distributions.created_by', auth()->id())
+        $summary = [
+            'total' => (clone $summaryQuery)->count(),
+
+            'photos' => (clone $summaryQuery)
                 ->where('distribution_documents.file_type', 'photo')
                 ->count(),
 
-            'videos' => DB::table('distribution_documents')
-                ->join(
-                    'distributions',
-                    'distribution_documents.distribution_id',
-                    '=',
-                    'distributions.id'
-                )
-                ->where('distributions.is_simulated', false)
-                ->where('distributions.created_by', auth()->id())
+            'videos' => (clone $summaryQuery)
                 ->where('distribution_documents.file_type', 'video')
                 ->count(),
         ];

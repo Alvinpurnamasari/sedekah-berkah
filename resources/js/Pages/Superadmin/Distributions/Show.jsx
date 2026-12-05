@@ -1146,20 +1146,36 @@ export default function Show({
                         </button>
                         <button
                             type="button"
+                            
                             onClick={() => {
+                                const isPublic = Boolean(document.is_public);
+
+                                const reason = isPublic
+                                    ? window.prompt(
+                                        'Dokumentasi ini sudah dipublikasikan. Masukkan alasan penghapusan:'
+                                    )
+                                    : null;
+
+                                if (isPublic && (!reason || reason.trim().length < 5)) {
+                                    alert('Alasan penghapusan minimal 5 karakter.');
+                                    return;
+                                }
+
                                 const confirmed = window.confirm(
-                                    'Apakah kamu yakin ingin menghapus dokumentasi ini? Foto yang dihapus tidak dapat dikembalikan.'
+                                    'Apakah kamu yakin ingin menghapus dokumentasi ini? File tidak dapat dikembalikan.'
                                 );
 
                                 if (confirmed) {
                                     router.delete(
                                         `/superadmin/penyaluran/${distribution.id}/dokumentasi/${document.id}`,
                                         {
+                                            data: isPublic ? { reason: reason.trim() } : {},
                                             preserveScroll: true,
                                         }
                                     );
                                 }
                             }}
+
                             style={{
                                 marginTop: 12,
                                 padding: '8px 12px',

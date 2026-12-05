@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
+use Illuminate\Validation\Rule;
 
 class CampaignController extends Controller
 {
@@ -132,9 +133,17 @@ public function show(string $id)
      * Simpan program baru sebagai Draft.
      */
     
-public function store(Request $request)
-{
-    $data = $this->validateCampaign($request);
+     public function store(Request $request)
+     {
+         $regionId = auth()->user()->region_id;
+     
+         abort_unless(
+             $regionId,
+             403,
+             'Akun Admin belum memiliki wilayah.'
+         );
+     
+         $data = $this->validateCampaign($request);
 
     $campaign = DB::transaction(function () use ($data, $request) {
         $targetIds = $data['beneficiary_targets'];
@@ -267,104 +276,80 @@ public function update(Request $request, string $id)
      * Validasi data program.
      */
     private function validateCampaign(Request $request): array
-    {
-        return $request->validate([
-            'category_id' => [
-                'required',
-                'integer',
-                'exists:campaign_categories,id',
-            ],
-            'title' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'description' => [
-                'required',
-                'string',
-            ],
-            'target_amount' => [
-                'required',
-                'integer',
-                'min:5000',
-            ],
-            'target_beneficiaries' => [
-                'required',
-                'integer',
-                'min:1',
-            ],
-            'start_date' => [
-                'required',
-                'date',
-            ],
-            'end_date' => [
-                'required',
-                'date',
-                'after_or_equal:start_date',
-            ],
-            'location' => [
-                'required',
-                'string',
-                'max:255',
-            ],
-            'beneficiary_targets' => [
-                'required',
-                'array',
-                'min:1',
-            ],
-            'beneficiary_targets.*' => [
-                'integer',
-                'distinct',
-                'exists:beneficiary_targets,id',
-            ],
-        ]);
-    }
+{
+    $regionId = auth()->user()->region_id;
 
-    /**
-     * Membuat slug unik.
-     */
-    private function makeUniqueSlug(
-        string $title,
-        ?string $ignoreId = null
-    ): string {
-        $baseSlug = Str::slug($title);
-        $slug = $baseSlug;
-        $counter = 1;
+    abort_unless(
+        $regionId,
+        403,
+        'Akun Admin belum memiliki wilayah.'
+    );
 
-        while (
-            Campaign::where('slug', $slug)
-                ->when($ignoreId, function ($query) use ($ignoreId) {
-                    $query->where('id', '!=', $ignoreId);
-                })
-                ->exists()
-        ) {
-            $slug = $baseSlug . '-' . $counter;
-            $counter++;
-        }
+    return $request->validate([
+        'category_id' => [
+            'required',
+            'integer',
+            'exists:campaign_categories,id',
+        ],
 
-        return $slug;
-    }
+        'title' => [
+            'required',
+            'string',
+            'max:255',
+        ],
 
-    /**
-     * Catat aktivitas ke Audit Log.
-     */
-    private function writeAuditLog(
-        string $action,
-        Campaign $campaign,
-        array $metadata,
-        Request $request
-    ): void {
-        DB::table('audit_logs')->insert([
-            'user_id' => $request->user()->id,
-            'action' => $action,
-            'entity_type' => 'campaign',
-            'entity_id' => $campaign->id,
-            'metadata' => json_encode($metadata),
-            'ip_address' => $request->ip(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-    }
+        'description' => [
+            'required',
+            'string',
+        ],
+
+        'target_amount' => [
+            'required',
+            'integer',
+            'min:5000',
+        ],
+
+        'target_beneficiaries' => [
+            'required',
+            'integer',
+            'min:1',
+        ],
+
+        'start_date' => [
+            'required',
+            'date',
+        ],
+
+        'end_date' => [
+            'required',
+            'date',
+            'after_or_equal:start_date',
+        ],
+
+        'location' => [
+            'required',
+            'string',
+            'max:255',
+        ],
+
+        'beneficiary_targets' => [
+            'required',
+            'array',
+            'min:1',
+        ],
+
+        'beneficiary_targets.*' => [
+            'required',
+            'integer',
+            'distinct',
+            Rule::exists('beneficiary_targets', 'id')
+                ->where(function ($query) use ($regionId) {
+                    $query->whereNull('region_id')
+                        ->orWhere('region_id', $regionId);
+                }),
+        ],
+    ]);
+}
 
     /**
      * Admin mengajukan kampanye untuk persetujuan Superadmin.

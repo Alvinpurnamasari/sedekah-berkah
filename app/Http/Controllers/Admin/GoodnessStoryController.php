@@ -14,17 +14,22 @@ use Inertia\Inertia;
 class GoodnessStoryController extends Controller
 {
     public function index()
-    {
-        $stories = GoodnessStory::with('distribution:id,title,distribution_date,location')
-            ->where('created_by', auth()->id())
-            ->latest()
-            ->paginate(10)
-            ->withQueryString();
+{
+    $regionId = auth()->user()->region_id;
+    abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
 
-        return Inertia::render('Admin/Stories/Index', [
-            'stories' => $stories,
-        ]);
-    }
+    $stories = GoodnessStory::with('distribution:id,title,distribution_date,location')
+        ->whereHas('distribution', function ($query) use ($regionId) {
+            $query->where('region_id', $regionId);
+        })
+        ->latest()
+        ->paginate(10)
+        ->withQueryString();
+
+    return Inertia::render('Admin/Stories/Index', [
+        'stories' => $stories,
+    ]);
+}
 
     public function create()
     {
@@ -112,9 +117,14 @@ class GoodnessStoryController extends Controller
 
     public function edit(string $id)
     {
-        $story = GoodnessStory::with('documents')
-            ->where('created_by', auth()->id())
+        $regionId = auth()->user()->region_id;
+        abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+
+        $story = GoodnessStory::with('documents', 'distribution')
             ->whereIn('status', ['draft', 'rejected'])
+            ->whereHas('distribution', function ($query) use ($regionId) {
+                $query->where('region_id', $regionId);
+            })
             ->findOrFail($id);
 
         return Inertia::render('Admin/Stories/Edit', [
@@ -125,8 +135,13 @@ class GoodnessStoryController extends Controller
 
     public function update(Request $request, string $id)
     {
-        $story = GoodnessStory::where('created_by', auth()->id())
-            ->whereIn('status', ['draft', 'rejected'])
+        $regionId = auth()->user()->region_id;
+        abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+
+        $story = GoodnessStory::whereIn('status', ['draft', 'rejected'])
+            ->whereHas('distribution', function ($query) use ($regionId) {
+                $query->where('region_id', $regionId);
+            })
             ->findOrFail($id);
 
         $validated = $request->validate([
@@ -226,9 +241,14 @@ class GoodnessStoryController extends Controller
 
     public function destroy(string $id)
     {
+        $regionId = auth()->user()->region_id;
+        abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+
         $story = GoodnessStory::with('documents')
-            ->where('created_by', auth()->id())
             ->whereIn('status', ['draft', 'rejected'])
+            ->whereHas('distribution', function ($query) use ($regionId) {
+                $query->where('region_id', $regionId);
+            })
             ->findOrFail($id);
 
         $paths = $story->documents->pluck('file_path')->all();
@@ -244,14 +264,17 @@ class GoodnessStoryController extends Controller
 
     private function availableDistributions(?string $currentDistributionId = null)
     {
+        $regionId = auth()->user()->region_id;
+        abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+    
         return Distribution::query()
-            ->where('created_by', auth()->id())
+            ->where('region_id', $regionId)
             ->where('status', 'completed')
             ->where('report_status', 'approved')
             ->where('is_simulated', false)
             ->where(function ($query) use ($currentDistributionId) {
                 $query->whereDoesntHave('goodnessStory');
-
+    
                 if ($currentDistributionId) {
                     $query->orWhere('id', $currentDistributionId);
                 }
