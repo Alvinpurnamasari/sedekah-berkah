@@ -7,19 +7,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Campaign extends Model
 {
-    
     protected $keyType = 'string';
 
     public $incrementing = false;
 
     protected static function booted(): void
-{
-    static::creating(function ($campaign) {
-        if (empty($campaign->id)) {
-            $campaign->id = (string) \Illuminate\Support\Str::uuid();
-        }
-    });
-}
+    {
+        static::creating(function ($campaign) {
+            if (empty($campaign->id)) {
+                $campaign->id = (string) \Illuminate\Support\Str::uuid();
+            }
+        });
+    }
+
     protected $fillable = [
         'category_id',
         'title',
@@ -31,15 +31,13 @@ class Campaign extends Model
         'end_date',
         'status',
         'location',
-
-        // Informasi pengajuan dan persetujuan
         'submitted_by',
         'submitted_at',
         'approved_by',
         'approved_at',
         'rejection_reason',
-
         'ledger_account_id',
+        'region_id',
     ];
 
     protected $casts = [
@@ -81,6 +79,11 @@ class Campaign extends Model
 
     public function ledgerAccount(): BelongsTo
     {
-    return $this->belongsTo(LedgerAccount::class);
+        return $this->belongsTo(LedgerAccount::class);
+    }
+
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
     }
 }

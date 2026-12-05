@@ -56,23 +56,25 @@ class DistributionController extends Controller
     /**
      * Form pembuatan rencana penyaluran oleh Admin.
      */
-    public function create()
-    {
-    abort_unless(
-        auth()->user()->region_id,
-        403,
-        'Akun Admin belum memiliki wilayah.'
-    );
 
-    $campaigns = DB::table('campaigns')
-            ->whereIn('status', ['published', 'active'])
-            ->orderBy('title')
-            ->get(['id', 'title']);
+     public function create()
+     {
+         $regionId = auth()->user()->region_id;
+     
+         abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+     
+         $campaigns = DB::table('campaigns')
+             ->where('region_id', $regionId)
+             ->whereIn('status', ['published', 'active'])
+             ->orderBy('title')
+             ->get(['id', 'title']);
+     
+         return Inertia::render('Admin/Distributions/Create', [
+             'campaigns' => $campaigns,
+         ]);
+     }
 
-        return Inertia::render('Admin/Distributions/Create', [
-            'campaigns' => $campaigns,
-        ]);
-    }
+     
 
     /**
      * Menyimpan rencana penyaluran dan anggaran yang diajukan.
@@ -93,16 +95,19 @@ class DistributionController extends Controller
             'requested_budget' => ['required', 'integer', 'min:1'],
         ]);
 
+        
         $campaignIsAvailable = DB::table('campaigns')
-            ->where('id', $validated['campaign_id'])
-            ->whereIn('status', ['published', 'active'])
-            ->exists();
+        ->where('id', $validated['campaign_id'])
+        ->where('region_id', auth()->user()->region_id)
+        ->whereIn('status', ['published', 'active'])
+        ->exists();
 
         abort_unless(
-            $campaignIsAvailable,
-            422,
-            'Program tidak tersedia untuk pengajuan penyaluran.'
+        $campaignIsAvailable,
+        422,
+        'Program tidak tersedia untuk wilayah Anda.'
         );
+
 
         DB::transaction(function () use ($validated, $request) {
             $id = (string) \Illuminate\Support\Str::uuid();

@@ -18,113 +18,128 @@ use App\Services\Finance\JournalService;
 class ExpenseController extends Controller
 {
     public function index()
-{
-    $expenses = Expense::with('campaign:id,title')
-        ->where('submitted_by', Auth::id())
-        ->latest()
-        ->paginate(10);
-
-    return Inertia::render('Admin/Expenses/Index', [
-        'expenses' => $expenses,
-
-        'campaigns' => Campaign::whereIn('status', ['active', 'published'])
-            ->orderBy('title')
-            ->get(['id', 'title']),
-
-            'distributions' => Distribution::with('campaign:id,title')
-            ->where('created_by', Auth::id())
+    {
+        $regionId = Auth::user()->region_id;
+    
+        abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+    
+        $expenses = Expense::with('campaign:id,title')
+            ->where('region_id', $regionId)
             ->latest()
-            ->get([
-                'id',
-                'campaign_id',
-                'title',
-                'status',
-                'is_simulated',
-            ]),
-    ]);
-}
-
-
-public function store(Request $request)
-{
-    $data = $request->validate([
-        'expense_type' => ['required', 'in:distribution_detail,additional'],
-
-        'distribution_id' => [
-            'nullable',
-            'required_if:expense_type,distribution_detail',
-            'exists:distributions,id',
-        ],
-
-        'campaign_id' => ['nullable', 'exists:campaigns,id'],
-        'expense_category' => ['required', 'string', 'max:100'],
-        'description' => ['required', 'string', 'max:1000'],
-        'amount' => ['required', 'integer', 'min:1000', 'max:100000000'],
-    ]);
-
-    DB::transaction(function () use ($data) {
-        $distribution = null;
-
-        if ($data['expense_type'] === 'distribution_detail') {
-            $distribution = Distribution::where('id', $data['distribution_id'])
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ((string) $distribution->created_by !== (string) Auth::id()) {
-                throw ValidationException::withMessages([
-                    'distribution_id' => 'Anda hanya dapat mengajukan pengeluaran untuk kegiatan yang Anda buat sendiri.',
-                ]);
-            }   
-
-            if ($distribution->budget_status !== 'approved') {
-                throw ValidationException::withMessages([
-                    'distribution_id' => 'Pengeluaran belum dapat diajukan karena anggaran penyaluran belum disetujui Superadmin.',
-                ]);
-            }
-
-            $usedBudget = Expense::where('distribution_id', $distribution->id)
-                ->where('is_simulated', (bool) $distribution->is_simulated)
-                ->whereIn('approval_status', ['pending', 'approved'])
-                ->sum('amount');
-
-            $remainingBudget = (int) $distribution->approved_budget
-                - (int) $usedBudget;
-
-            if ((int) $data['amount'] > $remainingBudget) {
-                throw ValidationException::withMessages([
-                    'amount' => 'Nominal pengeluaran melebihi sisa anggaran sebesar Rp'
-                        . number_format(max(0, $remainingBudget), 0, ',', '.')
-                        . '.',
-                ]);
-            }
-        }
-
-        Expense::create([
-            'expense_type' => $data['expense_type'],
-            'distribution_id' => $distribution?->id,
-
-            'campaign_id' => $distribution
-                ? $distribution->campaign_id
-                : ($data['campaign_id'] ?? null),
-
-            'expense_category' => $data['expense_category'],
-            'description' => $data['description'],
-            'amount' => $data['amount'],
-
-            'is_simulated' => $distribution
-                ? (bool) $distribution->is_simulated
-                : false,
-
-            'approval_status' => 'pending',
-            'submitted_by' => Auth::id(),
+            ->paginate(10);
+    
+        return Inertia::render('Admin/Expenses/Index', [
+            'expenses' => $expenses,
+    
+            'campaigns' => Campaign::where('region_id', $regionId)
+                ->whereIn('status', ['active', 'published'])
+                ->orderBy('title')
+                ->get(['id', 'title']),
+    
+            'distributions' => Distribution::with('campaign:id,title')
+                ->where('region_id', $regionId)
+                ->latest()
+                ->get([
+                    'id',
+                    'campaign_id',
+                    'title',
+                    'status',
+                    'is_simulated',
+                ]),
         ]);
-    });
+    }
 
-    return back()->with(
-        'success',
-        'Pengajuan pengeluaran berhasil dikirim untuk persetujuan Superadmin.'
-    );
-}
+
+    public function store(Request $request)
+    {
+        $regionId = Auth::user()->region_id;
+    
+        abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+    
+        $data = $request->validate([
+            'expense_type' => ['required', 'in:distribution_detail,additional'],
+            'distribution_id' => [
+                'nullable',
+                'required_if:expense_type,distribution_detail',
+                'exists:distributions,id',
+            ],
+            'campaign_id' => ['nullable', 'exists:campaigns,id'],
+            'expense_category' => ['required', 'string', 'max:100'],
+            'description' => ['required', 'string', 'max:1000'],
+            'amount' => ['required', 'integer', 'min:1000', 'max:100000000'],
+        ]);
+    
+        DB::transaction(function () use ($data, $regionId) {
+            $distribution = null;
+    
+            if ($data['expense_type'] === 'distribution_detail') {
+                $distribution = Distribution::where('id', $data['distribution_id'])
+                    ->where('region_id', $regionId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+    
+                if ($distribution->budget_status !== 'approved') {
+                    throw ValidationException::withMessages([
+                        'distribution_id' => 'Pengeluaran belum dapat diajukan karena anggaran penyaluran belum disetujui Superadmin.',
+                    ]);
+                }
+    
+                $usedBudget = Expense::where('distribution_id', $distribution->id)
+                    ->where('is_simulated', (bool) $distribution->is_simulated)
+                    ->whereIn('approval_status', ['pending', 'approved'])
+                    ->sum('amount');
+    
+                $remainingBudget = (int) $distribution->approved_budget
+                    - (int) $usedBudget;
+    
+                if ((int) $data['amount'] > $remainingBudget) {
+                    throw ValidationException::withMessages([
+                        'amount' => 'Nominal pengeluaran melebihi sisa anggaran sebesar Rp'
+                            . number_format(max(0, $remainingBudget), 0, ',', '.')
+                            . '.',
+                    ]);
+                }
+            }
+    
+            // Pengeluaran tambahan hanya boleh menggunakan program wilayah sendiri.
+            if (
+                $data['expense_type'] === 'additional'
+                && !empty($data['campaign_id'])
+            ) {
+                $campaignExists = Campaign::where('id', $data['campaign_id'])
+                    ->where('region_id', $regionId)
+                    ->exists();
+    
+                if (!$campaignExists) {
+                    throw ValidationException::withMessages([
+                        'campaign_id' => 'Program tidak tersedia untuk wilayah Anda.',
+                    ]);
+                }
+            }
+    
+            Expense::create([
+                'expense_type' => $data['expense_type'],
+                'distribution_id' => $distribution?->id,
+                'campaign_id' => $distribution
+                    ? $distribution->campaign_id
+                    : ($data['campaign_id'] ?? null),
+                'region_id' => $regionId,
+                'expense_category' => $data['expense_category'],
+                'description' => $data['description'],
+                'amount' => $data['amount'],
+                'is_simulated' => $distribution
+                    ? (bool) $distribution->is_simulated
+                    : false,
+                'approval_status' => 'pending',
+                'submitted_by' => Auth::id(),
+            ]);
+        });
+    
+        return back()->with(
+            'success',
+            'Pengajuan pengeluaran berhasil dikirim untuk persetujuan Superadmin.'
+        );
+    }
 
 /**
  * Mencatat pembayaran pengeluaran oleh Admin
@@ -155,8 +170,12 @@ public function recordPayment(Request $request, $id)
 
     try {
         DB::transaction(function () use ($request, $data, $id, &$proofPath) {
+            $regionId = Auth::user()->region_id;
+
+            abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+
             $expense = Expense::where('id', $id)
-                ->where('submitted_by', Auth::id())
+                ->where('region_id', $regionId)
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -183,6 +202,7 @@ public function recordPayment(Request $request, $id)
             if ($expense->distribution_id) {
                 $distribution = DB::table('distributions')
                     ->where('id', $expense->distribution_id)
+                    ->where('region_id', $regionId)
                     ->lockForUpdate()
                     ->first();
 
@@ -197,11 +217,7 @@ public function recordPayment(Request $request, $id)
                         'proof' => 'Status simulasi pengeluaran tidak sesuai dengan kegiatan penyaluran.',
                     ]);
                 }
-                if ((string) $distribution->created_by !== (string) Auth::id()) {
-                    throw ValidationException::withMessages([
-                        'proof' => 'Anda tidak memiliki akses ke kegiatan penyaluran ini.',
-                    ]);
-                }
+               
                 
                 if ($distribution->budget_status !== 'approved') {
                     throw ValidationException::withMessages([
@@ -440,7 +456,13 @@ public function recordPayment(Request $request, $id)
  */
 public function paymentProof(string $id)
 {
-    $expense = Expense::findOrFail($id);
+    $regionId = Auth::user()->region_id;
+
+    abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+
+    $expense = Expense::where('id', $id)
+        ->where('region_id', $regionId)
+        ->firstOrFail();
 
     abort_unless(
         $expense->payment_status === 'paid'
@@ -455,7 +477,6 @@ public function paymentProof(string $id)
     $mimeType = $disk->mimeType($expense->receipt_file);
     $fileName = basename($expense->receipt_file);
 
-    // Bersihkan output buffer sebelum mengirim file.
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
@@ -467,5 +488,4 @@ public function paymentProof(string $id)
         'X-Content-Type-Options' => 'nosniff',
     ]);
 }
-
 }

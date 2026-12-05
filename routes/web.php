@@ -16,7 +16,6 @@ use App\Http\Controllers\Admin\DistributionController as AdminDistributionContro
 use App\Http\Controllers\PublicTransparencyController;
 use App\Http\Controllers\Superadmin\ReportController;
 use App\Http\Controllers\Admin\CampaignController as AdminCampaignController;
-use App\Http\Controllers\Admin\BeneficiaryTargetController;
 use App\Http\Controllers\Admin\TransactionController as AdminTransactionController;
 use App\Http\Controllers\Admin\DocumentationController;
 use App\Http\Controllers\Superadmin\SettingsController;
@@ -27,6 +26,8 @@ use App\Http\Controllers\DistributionDocumentController;
 use App\Http\Controllers\PublicStoryController;
 use App\Http\Controllers\Admin\GoodnessStoryController;
 use App\Http\Controllers\Superadmin\RegionManagementController;
+use App\Http\Controllers\Admin\BeneficiaryTargetController as AdminBeneficiaryTargetController;
+use App\Http\Controllers\Superadmin\BeneficiaryTargetController as SuperadminBeneficiaryTargetController;
 
 Route::get('/', fn () => Inertia::render('Public/Home'))
     ->name('home');
@@ -239,15 +240,18 @@ Route::middleware('auth')->group(function () {
         $summary = [
             // Statistik kampanye dan donasi bersifat global.
             'activeCampaigns' => DB::table('campaigns')
-                ->where('status', 'active')
+                ->where('submitted_by', $adminId)
+                ->where('status', 'published')
                 ->count(),
-    
+
             'verifiedFunds' => DB::table('donations')
+                ->where('verified_by', $adminId)
                 ->where('payment_status', 'paid')
                 ->where('is_simulated', false)
                 ->sum(DB::raw('donation_amount + operational_support')),
-    
-            'successfulDonations' => DB::table('donations')
+
+                'successfulDonations' => DB::table('donations')
+                ->where('verified_by', $adminId)
                 ->where('payment_status', 'paid')
                 ->where('is_simulated', false)
                 ->count(),
@@ -259,12 +263,18 @@ Route::middleware('auth')->group(function () {
                 ->where('is_simulated', false)
                 ->count(),
     
-            'pendingReports' => DB::table('distributions')
-                ->where('created_by', $adminId)
+                'pendingReports' => DB::table('distributions')
                 ->where('report_status', 'pending')
                 ->where('is_simulated', false)
+                ->whereExists(function ($query) use ($adminId) {
+                    $query->select(DB::raw(1))
+                        ->from('audit_logs')
+                        ->whereColumn('audit_logs.entity_id', 'distributions.id')
+                        ->where('audit_logs.entity_type', 'distribution')
+                        ->where('audit_logs.action', 'distribution_report_submitted')
+                        ->where('audit_logs.user_id', $adminId);
+                })
                 ->count(),
-    
             // Pengeluaran berdasarkan Admin pengaju.
             'pendingExpenses' => DB::table('expenses')
                 ->where('submitted_by', $adminId)
@@ -327,16 +337,16 @@ Route::middleware('role:admin')
     ->prefix('admin/target-penerima')
     ->name('admin.beneficiaries.')
     ->group(function () {
-        Route::get('/', [BeneficiaryTargetController::class, 'index'])
+        Route::get('/', [AdminBeneficiaryTargetController::class, 'index'])
             ->name('index');
 
-        Route::post('/', [BeneficiaryTargetController::class, 'store'])
+        Route::post('/', [AdminBeneficiaryTargetController::class, 'store'])
             ->name('store');
 
-        Route::put('/{id}', [BeneficiaryTargetController::class, 'update'])
+        Route::put('/{id}', [AdminBeneficiaryTargetController::class, 'update'])
             ->name('update');
 
-        Route::patch('/{id}/status', [BeneficiaryTargetController::class, 'toggleStatus'])
+        Route::patch('/{id}/status', [AdminBeneficiaryTargetController::class, 'toggleStatus'])
             ->name('status');
     });
     Route::middleware('role:admin')
@@ -757,6 +767,19 @@ Route::middleware('role:superadmin')->prefix('superadmin')->name('superadmin.')-
  
      Route::patch('/wilayah/{id}/status', [RegionManagementController::class, 'toggleStatus'])
      ->name('regions.status');
+
+    // Manajemen Target Penerima
+        Route::get('/target-penerima', [SuperadminBeneficiaryTargetController::class, 'index'])
+        ->name('beneficiaries.index');
+
+        Route::post('/target-penerima', [SuperadminBeneficiaryTargetController::class, 'store'])
+        ->name('beneficiaries.store');
+
+        Route::put('/target-penerima/{id}', [SuperadminBeneficiaryTargetController::class, 'update'])
+        ->name('beneficiaries.update');
+
+        Route::patch('/target-penerima/{id}/status', [SuperadminBeneficiaryTargetController::class, 'toggleStatus'])
+        ->name('beneficiaries.status');
     });
 
 });

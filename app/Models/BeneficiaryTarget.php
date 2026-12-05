@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class BeneficiaryTarget extends Model
@@ -11,6 +12,7 @@ class BeneficiaryTarget extends Model
         'name',
         'description',
         'is_active',
+        'region_id',
     ];
 
     protected function casts(): array
@@ -18,6 +20,11 @@ class BeneficiaryTarget extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    public function region(): BelongsTo
+    {
+        return $this->belongsTo(Region::class);
     }
 
     public function campaigns(): BelongsToMany

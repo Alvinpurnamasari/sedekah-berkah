@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use App\Models\JournalEntry;
+use App\Models\Region;
 
 class Expense extends Model
 {
@@ -14,6 +15,7 @@ class Expense extends Model
     protected $fillable = [
         'campaign_id',
         'distribution_id',
+        'region_id',
         'expense_type',
         'expense_category',
         'description',
@@ -30,7 +32,6 @@ class Expense extends Model
         'payment_source',
         'journal_entry_id',
     ];
-
     protected function casts(): array
 {
     return [
@@ -69,4 +70,8 @@ class Expense extends Model
     {
         return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
     }
+    public function region(): BelongsTo
+{
+    return $this->belongsTo(Region::class);
+}
 }
