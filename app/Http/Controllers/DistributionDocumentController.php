@@ -36,24 +36,30 @@ class DistributionDocumentController extends Controller
     /**
      * Dokumentasi untuk Admin pemilik penyaluran.
      */
-    public function showAdmin(string $id)
-    {
-        $document = DB::table('distribution_documents')
-            ->join(
-                'distributions',
-                'distribution_documents.distribution_id',
-                '=',
-                'distributions.id'
-            )
-            ->where('distribution_documents.id', $id)
-            ->where('distributions.created_by', auth()->id())
-            ->select('distribution_documents.file_path')
-            ->first();
+    
+public function showAdmin(string $id)
+{
+    $regionId = auth()->user()->region_id;
 
-        abort_if(!$document, 404);
+    abort_if(!$regionId, 403, 'Akun Admin belum memiliki wilayah.');
 
-        return $this->fileResponse($document->file_path);
-    }
+    $document = DB::table('distribution_documents')
+        ->join(
+            'distributions',
+            'distribution_documents.distribution_id',
+            '=',
+            'distributions.id'
+        )
+        ->where('distribution_documents.id', $id)
+        ->where('distributions.region_id', $regionId)
+        ->select('distribution_documents.file_path')
+        ->first();
+
+    abort_if(!$document, 404);
+
+    return $this->fileResponse($document->file_path);
+}
+
 
     /**
      * Dokumentasi untuk Superadmin.
