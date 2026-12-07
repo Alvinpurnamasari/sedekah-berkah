@@ -29,8 +29,137 @@ use App\Http\Controllers\Superadmin\RegionManagementController;
 use App\Http\Controllers\Admin\BeneficiaryTargetController as AdminBeneficiaryTargetController;
 use App\Http\Controllers\Superadmin\BeneficiaryTargetController as SuperadminBeneficiaryTargetController;
 
-Route::get('/', fn () => Inertia::render('Public/Home'))
-    ->name('home');
+
+Route::get('/', function () {
+    // Total sedekah dari donasi nyata yang sudah dibayar.
+    $totalSedekah = (int) DB::table('donations')
+        ->where('payment_status', 'paid')
+        ->where('is_simulated', false)
+        ->selectRaw('COALESCE(SUM(donation_amount + operational_support), 0) as total')
+        ->value('total');
+
+    // Penyaluran yang selesai, disetujui, dan sudah dipublikasikan.
+    $distributions = DB::table('distributions')
+        ->where('status', 'completed')
+        ->where('report_status', 'approved')
+        ->where('is_published', true)
+        ->where('is_simulated', false);
+
+    $totalDisalurkan = (int) (clone $distributions)->sum('total_cost');
+    $totalPenerima = (int) (clone $distributions)->sum('actual_quantity');
+
+    // Menghitung donatur unik dari donasi nyata yang sudah dibayar.
+    $totalPensedekah = (int) DB::table('donations')
+        ->where('payment_status', 'paid')
+        ->where('is_simulated', false)
+        ->selectRaw("
+            COUNT(DISTINCT COALESCE(
+                user_id,
+                NULLIF(donor_email, ''),
+                NULLIF(donor_phone, ''),
+                donation_code
+            )) as total
+        ")
+        ->value('total');
+
+// Ambil penyaluran yang sudah selesai, disetujui, dan dipublikasikan.
+$publishedDistributions = DB::table('distributions')
+    ->where('status', 'completed')
+    ->where('report_status', 'approved')
+    ->where('is_published', true)
+    ->where('is_simulated', false)
+    ->get(['id', 'campaign_id', 'total_cost']);
+
+$reportIds = $publishedDistributions->pluck('id');
+
+$campaignIds = $publishedDistributions
+    ->pluck('campaign_id')
+    ->filter()
+    ->unique()
+    ->values();
+
+// Total dana penyaluran.
+$distributedTotal = (int) $publishedDistributions->sum('total_cost');
+
+// Pengeluaran tambahan yang sudah disetujui.
+$additionalExpenseTotal = (int) DB::table('expenses')
+    ->whereIn('campaign_id', $campaignIds)
+    ->whereNull('distribution_id')
+    ->where('expense_type', 'additional')
+    ->where('approval_status', 'approved')
+    ->where('is_simulated', false)
+    ->sum('amount');
+
+// Total penggunaan dana.
+$totalUse = $distributedTotal + $additionalExpenseTotal;
+
+// Sisa dana tidak boleh ditampilkan negatif.
+$remainingTotal = max(0, $totalSedekah - $totalUse);
+
+// Dukungan operasional dari donasi berhasil.
+$operationalSupportTotal = (int) DB::table('donations')
+    ->where('payment_status', 'paid')
+    ->where('is_simulated', false)
+    ->sum('operational_support');
+
+    // Data kampanye untuk halaman utama.
+    $campaigns = DB::table('campaigns')
+        ->leftJoin(
+            'campaign_categories',
+            'campaigns.category_id',
+            '=',
+            'campaign_categories.id'
+        )
+        ->select(
+            'campaigns.id',
+            'campaigns.title',
+            'campaigns.slug',
+            'campaigns.description',
+            'campaigns.target_amount',
+            'campaigns.target_beneficiaries',
+            'campaigns.location',
+            'campaigns.status',
+            'campaign_categories.name as category_name'
+        )
+        ->selectSub(function ($query) {
+            $query->from('donations')
+                ->selectRaw('COALESCE(SUM(donation_amount), 0)')
+                ->whereColumn('donations.campaign_id', 'campaigns.id')
+                ->where('donations.payment_status', 'paid')
+                ->where('donations.is_simulated', false);
+        }, 'collected_amount')
+        ->selectSub(function ($query) {
+            $query->from('donations')
+                ->selectRaw('COUNT(*)')
+                ->whereColumn('donations.campaign_id', 'campaigns.id')
+                ->where('donations.payment_status', 'paid')
+                ->where('donations.is_simulated', false);
+        }, 'donation_count')
+        ->whereIn('campaigns.status', ['published', 'active'])
+        ->orderByDesc('campaigns.created_at')
+        ->limit(3)
+        ->get();
+
+    return Inertia::render('Public/Home', [
+        'campaigns' => $campaigns,
+        'stats' => [
+            'totalSedekah' => $totalSedekah,
+            'totalDisalurkan' => $totalDisalurkan,
+            'totalPenerima' => $totalPenerima,
+            'totalPensedekah' => $totalPensedekah,
+            
+        ],
+
+        'transparency' => [
+            'donationTotal' => $totalSedekah,
+            'totalUse' => $totalUse,
+            'remainingTotal' => $remainingTotal,
+            'operationalSupportTotal' => $operationalSupportTotal,
+        ],
+
+    ]);
+})->name('home');
+
 
 Route::get('/program', function () {
     $campaigns = DB::table('campaigns')

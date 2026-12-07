@@ -25,42 +25,6 @@ const programs = [
     },
 ];
 
-const campaigns = [
-    {
-        program: 'Sedekah Jalanan',
-        title: 'Paket Makan Siang untuk Pekerja Jalanan',
-        location: 'Kawasan wisata, Yogyakarta',
-        collected: 0,
-        target: 3500000,
-        donors: 0,
-        targetPeople: 100,
-        slug: 'sedekah-jalanan',
-        image: 'https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=85',
-    },
-    {
-        program: 'Subuh Berkah',
-        title: 'Roti dan Minuman untuk Pengamen Jalanan',
-        location: 'Simpang Tugu, Yogyakarta',
-        collected: 360000,
-        target: 2500000,
-        donors: 1,
-        targetPeople: 150,
-        slug: 'subuh-berkah',
-        image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85',
-    },
-    {
-        program: 'Jumat Berkah',
-        title: 'Bantuan Makanan untuk Warga Membutuhkan',
-        location: 'Kota Yogyakarta',
-        collected: 2440000,
-        target: 4000000,
-        donors: 3,
-        targetPeople: 200,
-        slug: 'jumat-berkah',
-        image: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=900&q=85',
-    },
-];
-
 const photos = [
     [
         'Kunjungan relawan ke rumah warga',
@@ -97,6 +61,9 @@ export default function Home() {
     const { props } = usePage();
 
     const organization = props.organization || {};
+    const campaigns = props.campaigns || [];
+    const stats = props.stats || {};
+    const transparency = props.transparency || {};
 
     const organizationName =
         organization.organization_name || 'Sedekah Berkah';
@@ -212,27 +179,26 @@ export default function Home() {
                 <section className="sb-container sb-stats">
                     <div>
                         <span>Total sedekah</span>
-                        <strong>Rp48.650.000</strong>
+                        <strong>Rp{rupiah(Number(stats.totalSedekah || 0))}</strong>
                     </div>
 
                     <div>
                         <span>Telah disalurkan</span>
-                        <strong>Rp41.200.000</strong>
+                        <strong>Rp{rupiah(Number(stats.totalDisalurkan || 0))}</strong>
                     </div>
 
                     <div>
                         <span>Penerima manfaat</span>
-                        <strong>3.240</strong>
+                        <strong>{rupiah(Number(stats.totalPenerima || 0))}</strong>
                     </div>
 
                     <div>
                         <span>Pensedekah</span>
-                        <strong>1.870</strong>
+                        <strong>{rupiah(Number(stats.totalPensedekah || 0))}</strong>
                     </div>
 
                     <small>
-                        * Angka simulasi (DEMO), belum berasal dari transaksi
-                        sebenarnya.
+                        Data berdasarkan donasi berhasil dan laporan penyaluran yang telah dipublikasikan.
                     </small>
                 </section>
 
@@ -293,84 +259,85 @@ export default function Home() {
                         </div>
 
                         <div className="sb-campaign-grid">
-                            {campaigns.map((c) => {
-                                const progress = Math.min(
-                                    100,
-                                    Math.round(
-                                        (c.collected / c.target) * 100
-                                    )
-                                );
+                            {campaigns.length > 0 ? (
+                                campaigns.map((c) => {
+                                    const collected = Number(c.collected_amount || 0);
+                                    const target = Number(c.target_amount || 0);
+                                    const progress = target > 0
+                                        ? Math.min(100, Math.round((collected / target) * 100))
+                                        : 0;
 
-                                return (
-                                    <article
-                                        className="sb-campaign-card"
-                                        key={c.title}
-                                    >
-                                        <img src={c.image} alt={c.title} />
+                                    return (
+                                        <article
+                                            className="sb-campaign-card"
+                                            key={c.id}
+                                        >
+                                            <img
+                                                src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=85"
+                                                alt={c.title}
+                                            />
 
-                                        <div className="sb-campaign-body">
-                                            <div className="sb-chip-row">
-                                                <span className="sb-chip">
-                                                    {c.program}
-                                                </span>
+                                            <div className="sb-campaign-body">
+                                                <div className="sb-chip-row">
+                                                    <span className="sb-chip">
+                                                        {c.category_name || 'Program Sedekah'}
+                                                    </span>
 
-                                                <span className="sb-chip muted-chip">
-                                                    Berlangsung · DEMO
-                                                </span>
+                                                    <span className="sb-chip muted-chip">
+                                                        Berlangsung
+                                                    </span>
+                                                </div>
+
+                                                <h3>{c.title}</h3>
+
+                                                <p className="sb-location">
+                                                    ⌖ &nbsp;{c.location}
+                                                </p>
+
+                                                <div className="sb-fund-row">
+                                                    <b>Rp{rupiah(collected)}</b>
+                                                    <span>
+                                                        dari Rp{rupiah(target)}
+                                                    </span>
+                                                </div>
+
+                                                <div className="sb-progress">
+                                                    <span
+                                                        style={{
+                                                            width: `${progress}%`,
+                                                        }}
+                                                    />
+                                                </div>
+
+                                                <p className="sb-campaign-meta">
+                                                    {progress}% tercapai · {Number(c.donation_count || 0)} donatur · target {Number(c.target_beneficiaries || 0)} penerima
+                                                </p>
+
+                                                <div className="sb-card-actions">
+                                                    <Link
+                                                        href={`/program/${c.slug}`}
+                                                        className="sb-outline-button"
+                                                    >
+                                                        Lihat Detail
+                                                    </Link>
+
+                                                    <Link
+                                                        href={`/checkout/${c.slug}`}
+                                                        className="sb-button"
+                                                    >
+                                                        Sedekah
+                                                    </Link>
+                                                </div>
                                             </div>
-
-                                            <h3>{c.title}</h3>
-
-                                            <p className="sb-location">
-                                                ⌖ &nbsp;{c.location}
-                                            </p>
-
-                                            <div className="sb-fund-row">
-                                                <b>Rp{rupiah(c.collected)}</b>
-                                                <span>
-                                                    dari Rp{rupiah(c.target)}
-                                                </span>
-                                            </div>
-
-                                            <div className="sb-progress">
-                                                <span
-                                                    style={{
-                                                        width: `${progress}%`,
-                                                    }}
-                                                />
-                                            </div>
-
-                                            <p className="sb-campaign-meta">
-                                                {progress}% tercapai · {c.donors}{' '}
-                                                donatur · target {c.targetPeople}{' '}
-                                                penerima
-                                            </p>
-
-                                            <div className="sb-card-actions">
-                                                <Link
-                                                    href={`/program/${c.slug}`}
-                                                    className="sb-outline-button"
-                                                >
-                                                    Lihat Detail
-                                                </Link>
-
-                                                <Link
-                                                    href={`/checkout/${c.slug}`}
-                                                    className="sb-button"
-                                                >
-                                                    Sedekah
-                                                </Link>
-                                            </div>
-                                        </div>
-                                    </article>
-                                );
-                            })}
+                                        </article>
+                                    );
+                                })
+                            ) : (
+                                <p className="sb-demo-note">
+                                    Belum ada kampanye yang dipublikasikan.
+                                </p>
+                            )}
                         </div>
-
-                        <p className="sb-demo-note">
-                            Kartu kampanye dan nominal di atas merupakan contoh
-                            tampilan (DEMO).
-                        </p>
                     </div>
                 </section>
 
@@ -390,22 +357,22 @@ export default function Home() {
                             <div className="sb-money-grid">
                                 <div>
                                     <span>Terkumpul</span>
-                                    <b>Rp8.230.000</b>
+                                    <b>Rp{rupiah(transparency.donationTotal || 0)}</b>
                                 </div>
 
                                 <div>
                                     <span>Disalurkan</span>
-                                    <b>Rp3.180.000</b>
+                                    <b>Rp{rupiah(transparency.totalUse || 0)}</b>
                                 </div>
 
                                 <div>
                                     <span>Belum disalurkan</span>
-                                    <b>Rp4.992.390</b>
+                                    <b>Rp{rupiah(transparency.remainingTotal || 0)}</b>
                                 </div>
 
                                 <div>
                                     <span>Dukungan operasional</span>
-                                    <b>Rp180.000</b>
+                                    <b>Rp{rupiah(transparency.operationalSupportTotal || 0)}</b>
                                 </div>
                             </div>
 
@@ -413,7 +380,7 @@ export default function Home() {
                                 Buka Laporan Lengkap →
                             </Link>
 
-                            <small>* Angka simulasi (DEMO).</small>
+                            <small>* Data donasi berhasil dan laporan penyaluran yang telah dipublikasikan.</small>
                         </div>
 
                         <div className="sb-info-card sb-story">
