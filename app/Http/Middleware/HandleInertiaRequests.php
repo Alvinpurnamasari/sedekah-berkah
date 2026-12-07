@@ -13,8 +13,9 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $organization = DB::table('settings')
-            ->where('setting_group', 'general')
+            ->whereIn('setting_group', ['general', 'homepage'])
             ->whereIn('setting_key', [
+                // Identitas lembaga
                 'organization_name',
                 'organization_description',
                 'organization_address',
@@ -22,12 +23,18 @@ class HandleInertiaRequests extends Middleware
                 'organization_phone',
                 'organization_website',
                 'organization_logo',
+
+                // Tampilan Hero
+                'hero_title',
+                'hero_description',
+                'hero_button_text',
+                'hero_badge_text',
+                'hero_image',
             ])
             ->pluck('setting_value', 'setting_key')
             ->toArray();
 
         return array_merge(parent::share($request), [
-            // Informasi pengguna yang sedang login
             'auth' => [
                 'user' => fn () => $request->user()
                     ? $request->user()->only('id', 'name', 'email')
@@ -40,6 +47,7 @@ class HandleInertiaRequests extends Middleware
             ],
 
             'organization' => array_merge([
+                // Identitas lembaga
                 'organization_name' => 'Sedekah Berkah',
                 'organization_description' => 'Sedekah Berkah adalah platform sedekah digital yang berfokus pada penyaluran bantuan secara terarah dan transparan di Yogyakarta.',
                 'organization_address' => '',
@@ -47,6 +55,13 @@ class HandleInertiaRequests extends Middleware
                 'organization_phone' => '',
                 'organization_website' => '',
                 'organization_logo' => '',
+
+                // Tampilan Hero
+                'hero_title' => 'Mari Tebarkan Kebaikan Hari Ini.',
+                'hero_description' => 'Pilih siapa yang ingin kamu bantu. Kami bantu salurkan dan laporkan setiap kegiatan sedekah.',
+                'hero_button_text' => 'Jelajahi Program',
+                'hero_badge_text' => 'Transparan · Yogyakarta',
+                'hero_image' => '',
             ], $organization),
         ]);
     }

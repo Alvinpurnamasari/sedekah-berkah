@@ -105,6 +105,23 @@ export default function Home() {
         organization.organization_description ||
         'Sedekah Berkah adalah platform sedekah digital yang berfokus pada penyaluran bantuan secara terarah dan transparan di Yogyakarta.';
 
+    // Pengaturan Hero dari Superadmin
+    const heroTitle =
+    organization.hero_title || 'Mari Tebarkan Kebaikan Hari Ini.';
+
+    const heroDescription =
+    organization.hero_description ||
+    'Pilih siapa yang ingin kamu bantu. Kami bantu salurkan dan laporkan setiap kegiatan sedekah.';
+
+    const heroButtonText =
+    organization.hero_button_text || 'Jelajahi Program';
+
+    const heroBadgeText =
+    organization.hero_badge_text || 'Transparan · Yogyakarta';
+
+    const heroImage = organization.hero_image
+    ? `/storage/${organization.hero_image}`
+    : 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=85';
         return (
             <PublicLayout>
                 <Head title={`${organizationName} - Tebarkan Kebaikan`} />
@@ -117,20 +134,25 @@ export default function Home() {
                     <div className="sb-container sb-hero-grid">
                         <div className="sb-hero-copy">
                             <span className="sb-eyebrow">
-                                ♧ &nbsp; Transparan · Yogyakarta
+                                ♧ &nbsp; {heroBadgeText}
                             </span>
 
                             <h1>
-                                Mari Tebarkan <span>Kebaikan</span> Hari Ini.
+                                {heroTitle.split(/(Kebaikan)/i).map((part, index) =>
+                                    part.toLowerCase() === 'kebaikan' ? (
+                                        <span key={index}>{part}</span>
+                                    ) : (
+                                        part
+                                    )
+                                )}
                             </h1>
 
                             <p className="sb-hero-description">
-                                Pilih siapa yang ingin kamu bantu. Kami bantu
-                                salurkan dan laporkan setiap kegiatan sedekah.
+                                {heroDescription}
                             </p>
 
                             <a href="#program" className="sb-button sb-explore">
-                                Jelajahi Program →
+                                {heroButtonText} →
                             </a>
 
                             <div className="sb-donation-box" id="sedekah">
@@ -162,11 +184,11 @@ export default function Home() {
                         </div>
 
                         <div className="sb-hero-visual">
-                            <img
-                                className="sb-hero-image"
-                                src="https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=85"
-                                alt="Ilustrasi kegiatan membantu sesama"
-                            />
+                        <img
+                            className="sb-hero-image"
+                            src={heroImage}
+                            alt="Ilustrasi kegiatan membantu sesama"
+                        />
 
                             <div className="sb-hero-floating">
                                 <div className="sb-floating-top">
