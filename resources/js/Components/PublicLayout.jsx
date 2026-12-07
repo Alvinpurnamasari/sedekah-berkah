@@ -9,6 +9,11 @@ import {
     Heart,
     FileText,
     UserRound,
+    MessageCircle,
+    Instagram,
+    Facebook,
+    Youtube,
+    Music2,
 } from 'lucide-react';
 
 export default function PublicLayout({ children }) {
@@ -35,6 +40,11 @@ export default function PublicLayout({ children }) {
     const logo = organization.organization_logo
         ? `/storage/${organization.organization_logo}`
         : null;
+
+    // Nomor WhatsApp dari pengaturan sistem
+    const whatsappNumber = organization.whatsapp_number
+        ? organization.whatsapp_number.replace(/\D/g, '').replace(/^0/, '62')
+        : '';
 
     const isActive = (path) => {
         if (path === '/') {
@@ -179,11 +189,14 @@ export default function PublicLayout({ children }) {
             <footer className="sb-footer">
                 <div className="sb-container">
                     <div className="sb-footer-grid">
+
+                        {/* Identitas lembaga */}
                         <div>
                             <Brand />
                             <p>{description}</p>
                         </div>
 
+                        {/* Daftar program */}
                         <div>
                             <h4>Program</h4>
 
@@ -200,6 +213,7 @@ export default function PublicLayout({ children }) {
                             </Link>
                         </div>
 
+                        {/* Informasi kontak */}
                         <div>
                             <h4>Kontak</h4>
 
@@ -210,9 +224,13 @@ export default function PublicLayout({ children }) {
                             )}
 
                             {organization.organization_email && (
-                                <span>
+                                <a
+                                    href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(organization.organization_email)}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
                                     {organization.organization_email}
-                                </span>
+                                </a>
                             )}
 
                             {organization.organization_phone && (
@@ -221,12 +239,86 @@ export default function PublicLayout({ children }) {
                                 </span>
                             )}
 
+                            {organization.organization_website && (
+                                <a
+                                    href={organization.organization_website}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
+                                    {organization.organization_website}
+                                </a>
+                            )}
+
                             {!isLoggedIn && (
                                 <span>
                                     Admin · <Link href="/login">Masuk</Link>
                                 </span>
                             )}
+
+                            {/* Ikon media sosial */}
+                            <div className="sb-social-links">
+                                {whatsappNumber && (
+                                    <a
+                                        href={`https://wa.me/${whatsappNumber}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label="WhatsApp"
+                                        title="WhatsApp"
+                                    >
+                                        <MessageCircle size={20} />
+                                    </a>
+                                )}
+
+                                {organization.instagram_url && (
+                                    <a
+                                        href={organization.instagram_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label="Instagram"
+                                        title="Instagram"
+                                    >
+                                        <Instagram size={20} />
+                                    </a>
+                                )}
+
+                                {organization.facebook_url && (
+                                    <a
+                                        href={organization.facebook_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label="Facebook"
+                                        title="Facebook"
+                                    >
+                                        <Facebook size={20} />
+                                    </a>
+                                )}
+
+                                {organization.youtube_url && (
+                                    <a
+                                        href={organization.youtube_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label="YouTube"
+                                        title="YouTube"
+                                    >
+                                        <Youtube size={20} />
+                                    </a>
+                                )}
+
+                                {organization.tiktok_url && (
+                                    <a
+                                        href={organization.tiktok_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label="TikTok"
+                                        title="TikTok"
+                                    >
+                                        <Music2 size={20} />
+                                    </a>
+                                )}
+                            </div>
                         </div>
+
                     </div>
 
                     <div className="sb-copyright">
@@ -236,56 +328,58 @@ export default function PublicLayout({ children }) {
             </footer>
 
             <nav className="sb-mobile-bottom">
-    <Link
-        href="/"
-        className={currentPath === '/' ? 'active' : ''}
-    >
-        <Home size={22} strokeWidth={2} />
-        <span>Beranda</span>
-    </Link>
+                <Link
+                    href="/"
+                    className={currentPath === '/' ? 'active' : ''}
+                >
+                    <Home size={22} strokeWidth={2} />
+                    <span>Beranda</span>
+                </Link>
 
-    <Link
-        href="/program"
-        className={isActive('/program') ? 'active' : ''}
-    >
-        <Grid3X3 size={22} strokeWidth={2} />
-        <span>Program</span>
-    </Link>
+                <Link
+                    href="/program"
+                    className={isActive('/program') ? 'active' : ''}
+                >
+                    <Grid3X3 size={22} strokeWidth={2} />
+                    <span>Program</span>
+                </Link>
 
-    <Link
-        href="/#sedekah"
-        className="bottom-donate"
-    >
-        <Heart size={23} strokeWidth={2.2} />
-        <span>Sedekah</span>
-    </Link>
+                <Link
+                    href="/#sedekah"
+                    className="bottom-donate"
+                >
+                    <Heart size={23} strokeWidth={2.2} />
+                    <span>Sedekah</span>
+                </Link>
 
-    <Link
-        href="/transparansi"
-        className={isActive('/transparansi') ? 'active' : ''}
-    >
-        <FileText size={22} strokeWidth={2} />
-        <span>Laporan</span>
-    </Link>
+                <Link
+                    href="/transparansi"
+                    className={isActive('/transparansi') ? 'active' : ''}
+                >
+                    <FileText size={22} strokeWidth={2} />
+                    <span>Laporan</span>
+                </Link>
 
-    {isLoggedIn ? (
-        <Link
-            href="/akun/profil"
-            className={currentPath.startsWith('/akun') ? 'active' : ''}
-        >
-            <UserRound size={22} strokeWidth={2} />
-            <span>Profil</span>
-        </Link>
-    ) : (
-        <Link
-            href="/login"
-            className={isActive('/login') ? 'active' : ''}
-        >
-            <UserRound size={22} strokeWidth={2} />
-            <span>Akun</span>
-        </Link>
-    )}
-</nav>
+                {isLoggedIn ? (
+                    <Link
+                        href="/akun/profil"
+                        className={
+                            currentPath.startsWith('/akun') ? 'active' : ''
+                        }
+                    >
+                        <UserRound size={22} strokeWidth={2} />
+                        <span>Profil</span>
+                    </Link>
+                ) : (
+                    <Link
+                        href="/login"
+                        className={isActive('/login') ? 'active' : ''}
+                    >
+                        <UserRound size={22} strokeWidth={2} />
+                        <span>Akun</span>
+                    </Link>
+                )}
+            </nav>
         </div>
     );
 }

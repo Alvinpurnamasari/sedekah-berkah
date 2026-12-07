@@ -13,7 +13,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $organization = DB::table('settings')
-            ->whereIn('setting_group', ['general', 'homepage'])
+        ->whereIn('setting_group', ['general', 'homepage', 'seo', 'social'])
             ->whereIn('setting_key', [
                 // Identitas lembaga
                 'organization_name',
@@ -30,6 +30,19 @@ class HandleInertiaRequests extends Middleware
                 'hero_button_text',
                 'hero_badge_text',
                 'hero_image',
+
+                // SEO
+                'site_title',
+                'meta_description',
+                'meta_keywords',
+                'favicon',
+
+                // Media Sosial dan Kontak
+                'whatsapp_number',
+                'instagram_url',
+                'facebook_url',
+                'youtube_url',
+                'tiktok_url',
             ])
             ->pluck('setting_value', 'setting_key')
             ->toArray();
@@ -62,6 +75,19 @@ class HandleInertiaRequests extends Middleware
                 'hero_button_text' => 'Jelajahi Program',
                 'hero_badge_text' => 'Transparan · Yogyakarta',
                 'hero_image' => '',
+
+                // SEO
+                'site_title' => 'Sedekah Berkah',
+                'meta_description' => '',
+                'meta_keywords' => '',
+                'favicon' => '',
+                
+                // Media Sosial dan Kontak
+                'whatsapp_number' => '',
+                'instagram_url' => '',
+                'facebook_url' => '',
+                'youtube_url' => '',
+                'tiktok_url' => '',
             ], $organization),
         ]);
     }

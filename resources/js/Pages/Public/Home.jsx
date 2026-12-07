@@ -124,8 +124,7 @@ export default function Home() {
     : 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=85';
         return (
             <PublicLayout>
-                <Head title={`${organizationName} - Tebarkan Kebaikan`} />
-        
+                <Head title={organization.site_title || organizationName} />
         
 
             <main>

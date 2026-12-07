@@ -34,6 +34,18 @@ export default function SettingsIndex({ settings = {}, flash = {} }) {
         hero_button_text: settings.hero_button_text || 'Jelajahi Program',
         hero_badge_text: settings.hero_badge_text || 'Transparan · Yogyakarta',
         hero_image: null,
+        // SEO dan identitas browser
+        site_title: settings.site_title || 'Sedekah Berkah',
+        meta_description: settings.meta_description || '',
+        meta_keywords: settings.meta_keywords || '',
+        favicon: null,
+
+        // Media Sosial dan Kontak
+        whatsapp_number: settings.whatsapp_number || '',
+        instagram_url: settings.instagram_url || '',
+        facebook_url: settings.facebook_url || '',
+        youtube_url: settings.youtube_url || '',
+        tiktok_url: settings.tiktok_url || '',
     });
 
     const [logoPreview, setLogoPreview] = useState(
@@ -48,6 +60,12 @@ export default function SettingsIndex({ settings = {}, flash = {} }) {
             : null
     );
 
+    const [faviconPreview, setFaviconPreview] = useState(
+        settings.favicon
+            ? `/storage/${settings.favicon}`
+            : null
+    );
+
     useEffect(() => {
         return () => {
             if (logoPreview?.startsWith('blob:')) {
@@ -57,8 +75,12 @@ export default function SettingsIndex({ settings = {}, flash = {} }) {
             if (heroPreview?.startsWith('blob:')) {
                 URL.revokeObjectURL(heroPreview);
             }
+
+            if (faviconPreview?.startsWith('blob:')) {
+                URL.revokeObjectURL(faviconPreview);
+            }
         };
-    }, [logoPreview, heroPreview]);
+    }, [logoPreview, heroPreview, faviconPreview]);
 
     function handleLogoChange(event) {
         const file = event.target.files[0];
@@ -76,6 +98,15 @@ export default function SettingsIndex({ settings = {}, flash = {} }) {
 
         setData('hero_image', file);
         setHeroPreview(URL.createObjectURL(file));
+    }
+
+    function handleFaviconChange(event) {
+        const file = event.target.files[0];
+    
+        if (!file) return;
+    
+        setData('favicon', file);
+        setFaviconPreview(URL.createObjectURL(file));
     }
 
     function submit(event) {
@@ -332,6 +363,177 @@ export default function SettingsIndex({ settings = {}, flash = {} }) {
             />
             {errors.organization_website && (
                 <small className="ss-error">{errors.organization_website}</small>
+            )}
+        </div>
+    </div>
+</section>
+
+{/* MEDIA SOSIAL DAN KONTAK */}
+<section className="ss-card">
+    <div className="ss-card-heading">
+        <Globe size={21} />
+        <div>
+            <h2>Media Sosial dan Kontak</h2>
+            <p>Atur nomor WhatsApp dan tautan media sosial resmi lembaga.</p>
+        </div>
+    </div>
+
+    <div className="ss-form-grid">
+        <div className="ss-field ss-full">
+            <label>Nomor WhatsApp</label>
+            <input
+                type="text"
+                value={data.whatsapp_number}
+                onChange={e => setData('whatsapp_number', e.target.value)}
+                placeholder="Contoh: 6281234567890"
+            />
+            {errors.whatsapp_number && (
+                <small className="ss-error">{errors.whatsapp_number}</small>
+            )}
+            <small>Gunakan kode negara 62, tanpa tanda + atau spasi.</small>
+        </div>
+
+        <div className="ss-field">
+            <label>Instagram</label>
+            <input
+                type="url"
+                value={data.instagram_url}
+                onChange={e => setData('instagram_url', e.target.value)}
+                placeholder="https://instagram.com/username"
+            />
+            {errors.instagram_url && (
+                <small className="ss-error">{errors.instagram_url}</small>
+            )}
+        </div>
+
+        <div className="ss-field">
+            <label>Facebook</label>
+            <input
+                type="url"
+                value={data.facebook_url}
+                onChange={e => setData('facebook_url', e.target.value)}
+                placeholder="https://facebook.com/halaman"
+            />
+            {errors.facebook_url && (
+                <small className="ss-error">{errors.facebook_url}</small>
+            )}
+        </div>
+
+        <div className="ss-field">
+            <label>YouTube</label>
+            <input
+                type="url"
+                value={data.youtube_url}
+                onChange={e => setData('youtube_url', e.target.value)}
+                placeholder="https://youtube.com/@channel"
+            />
+            {errors.youtube_url && (
+                <small className="ss-error">{errors.youtube_url}</small>
+            )}
+        </div>
+
+        <div className="ss-field">
+            <label>TikTok</label>
+            <input
+                type="url"
+                value={data.tiktok_url}
+                onChange={e => setData('tiktok_url', e.target.value)}
+                placeholder="https://tiktok.com/@username"
+            />
+            {errors.tiktok_url && (
+                <small className="ss-error">{errors.tiktok_url}</small>
+            )}
+        </div>
+    </div>
+</section>
+
+
+{/* SEO DAN IDENTITAS BROWSER */}
+<section className="ss-card">
+    <div className="ss-card-heading">
+        <Globe size={21} />
+        <div>
+            <h2>SEO dan Identitas Browser</h2>
+            <p>Atur informasi website yang ditampilkan pada tab browser dan mesin pencari.</p>
+        </div>
+    </div>
+
+    <div className="ss-form-grid">
+        <div className="ss-field ss-full">
+            <label>Judul Website</label>
+            <input
+                value={data.site_title}
+                onChange={e => setData('site_title', e.target.value)}
+                placeholder="Sedekah Berkah - Tebarkan Kebaikan"
+            />
+            {errors.site_title && (
+                <small className="ss-error">{errors.site_title}</small>
+            )}
+        </div>
+
+        <div className="ss-field ss-full">
+            <label>Meta Description</label>
+            <textarea
+                rows="3"
+                value={data.meta_description}
+                onChange={e => setData('meta_description', e.target.value)}
+                placeholder="Deskripsi singkat website untuk mesin pencari..."
+            />
+            {errors.meta_description && (
+                <small className="ss-error">{errors.meta_description}</small>
+            )}
+            <small>Disarankan sekitar 150–160 karakter.</small>
+        </div>
+
+        <div className="ss-field ss-full">
+            <label>Meta Keywords</label>
+            <textarea
+                rows="2"
+                value={data.meta_keywords}
+                onChange={e => setData('meta_keywords', e.target.value)}
+                placeholder="sedekah, donasi, bantuan sosial, Sedekah Berkah"
+            />
+            {errors.meta_keywords && (
+                <small className="ss-error">{errors.meta_keywords}</small>
+            )}
+            <small>Pisahkan setiap kata kunci dengan koma.</small>
+        </div>
+    </div>
+
+    <div className="ss-logo-section">
+        <div className="ss-logo-preview">
+            {faviconPreview ? (
+                <img
+                    src={faviconPreview}
+                    alt="Favicon website"
+                    style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'contain',
+                    }}
+                />
+            ) : (
+                <Globe size={36} />
+            )}
+        </div>
+
+        <div>
+            <strong>Favicon Website</strong>
+            <p>Ikon kecil yang muncul pada tab browser. Format PNG, JPG, atau WEBP. Maksimal 1 MB.</p>
+
+            <label className="ss-upload-button">
+                <Upload size={16} />
+                Pilih Favicon
+                <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleFaviconChange}
+                    hidden
+                />
+            </label>
+
+            {errors.favicon && (
+                <small className="ss-error">{errors.favicon}</small>
             )}
         </div>
     </div>

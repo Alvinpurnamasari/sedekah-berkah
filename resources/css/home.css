@@ -1190,3 +1190,28 @@
         color: #176b4b !important;
     }
 }
+
+.sb-social-links {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.sb-social-links a {
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    color: #ffffff;
+    transition: all 0.2s ease;
+}
+
+.sb-social-links a:hover {
+    background: #ffffff;
+    color: #075438;
+    transform: translateY(-3px);
+}
