@@ -172,9 +172,22 @@ export default function Programs({ campaigns = [] }) {
                             return (
                                 <article className="campaign-card" key={item.id}>
                                     <div className="campaign-image">
-                                        <div className="campaign-image-symbol">
-                                            <HandHeart size={48} />
-                                        </div>
+                                        {item.image ? (
+                                            <img
+                                                src={`/storage/${item.image}`}
+                                                alt={item.title}
+                                                style={{
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    objectFit: 'cover',
+                                                }}
+                                            />
+                                        ) : (
+                                            <div className="campaign-image-symbol">
+                                                <HandHeart size={48} />
+                                            </div>
+                                        )}
+
                                         <span className="campaign-category">
                                             {item.category_name || 'Program Sedekah'}
                                         </span>

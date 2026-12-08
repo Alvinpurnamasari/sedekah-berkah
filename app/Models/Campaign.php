@@ -25,6 +25,7 @@ class Campaign extends Model
         'title',
         'slug',
         'description',
+        'image',
         'target_amount',
         'target_beneficiaries',
         'start_date',

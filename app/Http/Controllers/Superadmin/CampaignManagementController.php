@@ -8,6 +8,7 @@ use App\Models\CampaignCategory;
 use App\Models\BeneficiaryTarget;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -124,27 +125,44 @@ private function getCampaignLedgerAccounts()
     /**
      * Simpan program baru.
      */
-    public function store(Request $request)
-    {
-        $data = $this->validateCampaign($request);
+    
+public function store(Request $request)
+{
+    $data = $this->validateCampaign($request);
+    $newImagePath = null;
 
-        DB::transaction(function () use ($data) {
+    try {
+        DB::transaction(function () use ($data, $request, &$newImagePath) {
             $targetIds = $data['beneficiary_targets'] ?? [];
-            unset($data['beneficiary_targets']);
+
+            unset($data['beneficiary_targets'], $data['image']);
+
+            if ($request->hasFile('image')) {
+                $newImagePath = $request->file('image')
+                    ->store('campaigns', 'public');
+
+                $data['image'] = $newImagePath;
+            }
 
             $data['slug'] = $this->makeUniqueSlug($data['title']);
-
-            // Program baru harus melalui alur persetujuan.
             $data['status'] = 'draft';
 
             $campaign = Campaign::create($data);
             $campaign->beneficiaryTargets()->sync($targetIds);
         });
+    } catch (\Throwable $e) {
+        if ($newImagePath) {
+            Storage::disk('public')->delete($newImagePath);
+        }
 
-        return redirect()
-            ->route('superadmin.campaigns.index')
-            ->with('success', 'Program berhasil ditambahkan.');
+        throw $e;
     }
+
+    return redirect()
+        ->route('superadmin.campaigns.index')
+        ->with('success', 'Program berhasil ditambahkan.');
+}
+
 
     /**
      * Form edit program.
@@ -173,21 +191,40 @@ private function getCampaignLedgerAccounts()
     /**
      * Perbarui program.
      */
-    public function update(Request $request, string $id)
-    {
-        $campaign = Campaign::findOrFail($id);
-        abort_if(
-            $campaign->status === 'pending_approval',
-            403,
-            'Program yang menunggu persetujuan tidak dapat diedit.'
-        );
-        $data = $this->validateCampaign($request);
+    
+public function update(Request $request, string $id)
+{
+    $campaign = Campaign::findOrFail($id);
 
-        DB::transaction(function () use ($campaign, $data) {
+    abort_if(
+        $campaign->status === 'pending_approval',
+        403,
+        'Program yang menunggu persetujuan tidak dapat diedit.'
+    );
+
+    $data = $this->validateCampaign($request);
+
+    $oldImagePath = $campaign->image;
+    $newImagePath = null;
+
+    try {
+        DB::transaction(function () use (
+            $campaign,
+            $data,
+            $request,
+            &$newImagePath
+        ) {
             $targetIds = $data['beneficiary_targets'] ?? [];
-            unset($data['beneficiary_targets']);
 
-            // Slug tetap dipertahankan saat judul tidak berubah.
+            unset($data['beneficiary_targets'], $data['image']);
+
+            if ($request->hasFile('image')) {
+                $newImagePath = $request->file('image')
+                    ->store('campaigns', 'public');
+
+                $data['image'] = $newImagePath;
+            }
+
             if ($campaign->title !== $data['title']) {
                 $data['slug'] = $this->makeUniqueSlug(
                     $data['title'],
@@ -198,11 +235,22 @@ private function getCampaignLedgerAccounts()
             $campaign->update($data);
             $campaign->beneficiaryTargets()->sync($targetIds);
         });
+    } catch (\Throwable $e) {
+        if ($newImagePath) {
+            Storage::disk('public')->delete($newImagePath);
+        }
 
-        return redirect()
-            ->route('superadmin.campaigns.index')
-            ->with('success', 'Program berhasil diperbarui.');
+        throw $e;
     }
+
+    if ($newImagePath && $oldImagePath) {
+        Storage::disk('public')->delete($oldImagePath);
+    }
+
+    return redirect()
+        ->route('superadmin.campaigns.index')
+        ->with('success', 'Program berhasil diperbarui.');
+}
 
     /**
      * Validasi data program.
@@ -223,6 +271,12 @@ private function getCampaignLedgerAccounts()
             'description' => [
                 'required',
                 'string',
+            ],
+            'image' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
             ],
             'target_amount' => [
                 'required',

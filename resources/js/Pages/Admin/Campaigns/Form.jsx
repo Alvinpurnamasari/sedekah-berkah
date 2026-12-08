@@ -35,17 +35,30 @@ export default function CampaignForm({
         beneficiary_targets: campaign?.beneficiary_targets?.map(
             (item) => String(item.id)
         ) || [],
+        image: null,
     });
 
-    function handleSubmit(e) {
-        e.preventDefault();
+    
+function handleSubmit(e) {
+    e.preventDefault();
 
-        if (isEdit) {
-            put(`/admin/program/${campaign.id}`);
-        } else {
-            post('/admin/program');
-        }
+    if (isEdit) {
+        router.post(
+            `/admin/program/${campaign.id}`,
+            {
+                ...data,
+                _method: 'put',
+            },
+            {
+                forceFormData: true,
+            }
+        );
+    } else {
+        post('/admin/program', {
+            forceFormData: true,
+        });
     }
+}
 
     function toggleTarget(id) {
         const value = String(id);
@@ -154,6 +167,47 @@ export default function CampaignForm({
                                 {errors.description && (
                                     <small className="text-red-600">{errors.description}</small>
                                 )}
+                            </div>
+
+
+                            <div className="md:col-span-2">
+                                <label className="block mb-2">Gambar Program</label>
+
+                                {campaign?.image && (
+                                    <div className="mb-3">
+                                        <p className="mb-2">Gambar saat ini:</p>
+                                        <img
+                                            src={`/storage/${campaign.image}`}
+                                            alt="Gambar program"
+                                            className="rounded-lg"
+                                            style={{
+                                                width: 220,
+                                                height: 140,
+                                                objectFit: 'cover',
+                                            }}
+                                        />
+                                    </div>
+                                )}
+
+                                <input
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="w-full border rounded-lg p-3"
+                                    onChange={(e) =>
+                                        setData('image', e.target.files[0] || null)
+                                    }
+                                />
+
+                                {errors.image && (
+                                    <small className="block text-red-600 mt-1">
+                                        {errors.image}
+                                    </small>
+                                )}
+
+                                <small className="block mt-1">
+                                    Format JPG, JPEG, PNG, WEBP. Maksimal 2 MB.
+                                    Kosongkan jika tidak ingin mengganti gambar.
+                                </small>
                             </div>
 
                             <div>

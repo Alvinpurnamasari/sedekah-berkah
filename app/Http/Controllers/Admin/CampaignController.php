@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Storage;
 
 class CampaignController extends Controller
 {
@@ -133,52 +134,74 @@ public function show(string $id)
      * Simpan program baru sebagai Draft.
      */
     
-     public function store(Request $request)
-     {
-         $regionId = auth()->user()->region_id;
      
-         abort_unless(
-             $regionId,
-             403,
-             'Akun Admin belum memiliki wilayah.'
-         );
-     
-         $data = $this->validateCampaign($request);
+public function store(Request $request)
+{
+    $regionId = auth()->user()->region_id;
 
-    $campaign = DB::transaction(function () use ($data, $request) {
-        $targetIds = $data['beneficiary_targets'];
-        unset($data['beneficiary_targets']);
+    abort_unless(
+        $regionId,
+        403,
+        'Akun Admin belum memiliki wilayah.'
+    );
 
-        $data['slug'] = $this->makeUniqueSlug($data['title']);
-        $data['status'] = 'draft';
+    $data = $this->validateCampaign($request);
 
-        // Wilayah otomatis mengikuti akun Admin yang sedang login.
-        $data['region_id'] = auth()->user()->region_id;
+    $newImagePath = null;
 
-        // Identitas Admin pembuat program.
-        $data['submitted_by'] = auth()->id();
+    try {
+        $campaign = DB::transaction(function () use (
+            $data,
+            $request,
+            &$newImagePath
+        ) {
+            $targetIds = $data['beneficiary_targets'];
 
-        $campaign = Campaign::create($data);
+            unset($data['beneficiary_targets'], $data['image']);
 
-        $campaign->beneficiaryTargets()->sync($targetIds);
+            if ($request->hasFile('image')) {
+                $newImagePath = $request->file('image')
+                    ->store('campaigns', 'public');
 
-        $this->writeAuditLog(
-            'campaign_created',
-            $campaign,
-            [
-                'title' => $campaign->title,
-                'status' => 'draft',
-                'region_id' => $campaign->region_id,
-            ],
-            $request
-        );
+                $data['image'] = $newImagePath;
+            }
 
-        return $campaign;
-    });
+            $data['slug'] = $this->makeUniqueSlug($data['title']);
+            $data['status'] = 'draft';
+            $data['region_id'] = auth()->user()->region_id;
+            $data['submitted_by'] = auth()->id();
+
+            $campaign = Campaign::create($data);
+
+            $campaign->beneficiaryTargets()->sync($targetIds);
+
+            $this->writeAuditLog(
+                'campaign_created',
+                $campaign,
+                [
+                    'title' => $campaign->title,
+                    'status' => 'draft',
+                    'region_id' => $campaign->region_id,
+                ],
+                $request
+            );
+
+            return $campaign;
+        });
+    } catch (\Throwable $e) {
+        if ($newImagePath) {
+            Storage::disk('public')->delete($newImagePath);
+        }
+
+        throw $e;
+    }
 
     return redirect()
         ->route('admin.campaigns.index')
-        ->with('success', 'Program berhasil dibuat sebagai Draft dan menunggu pemeriksaan Superadmin.');
+        ->with(
+            'success',
+            'Program berhasil dibuat sebagai Draft dan menunggu pemeriksaan Superadmin.'
+        );
 }
 
     /**
@@ -215,11 +238,7 @@ public function edit(string $id)
     ]);
 }
 
-
-    /**
-     * Perbarui program Draft.
-     */
-   
+ 
 public function update(Request $request, string $id)
 {
     $regionId = auth()->user()->region_id;
@@ -237,40 +256,66 @@ public function update(Request $request, string $id)
 
     $data = $this->validateCampaign($request);
 
-    DB::transaction(function () use ($campaign, $data, $request) {
-        $targetIds = $data['beneficiary_targets'];
-        unset($data['beneficiary_targets']);
+    $oldImagePath = $campaign->image;
+    $newImagePath = null;
 
-        if ($campaign->title !== $data['title']) {
-            $data['slug'] = $this->makeUniqueSlug(
-                $data['title'],
-                $campaign->id
+    try {
+        DB::transaction(function () use (
+            $campaign,
+            $data,
+            $request,
+            &$newImagePath
+        ) {
+            $targetIds = $data['beneficiary_targets'];
+
+            unset($data['beneficiary_targets'], $data['image']);
+
+            if ($request->hasFile('image')) {
+                $newImagePath = $request->file('image')
+                    ->store('campaigns', 'public');
+
+                $data['image'] = $newImagePath;
+            }
+
+            if ($campaign->title !== $data['title']) {
+                $data['slug'] = $this->makeUniqueSlug(
+                    $data['title'],
+                    $campaign->id
+                );
+            }
+
+            unset($data['region_id'], $data['submitted_by']);
+
+            $campaign->update($data);
+
+            $campaign->beneficiaryTargets()->sync($targetIds);
+
+            $this->writeAuditLog(
+                'campaign_updated',
+                $campaign,
+                [
+                    'title' => $campaign->title,
+                    'status' => $campaign->status,
+                ],
+                $request
             );
+        });
+    } catch (\Throwable $e) {
+        if ($newImagePath) {
+            Storage::disk('public')->delete($newImagePath);
         }
 
-        // Region dan identitas pembuat tidak boleh diubah dari request.
-        unset($data['region_id'], $data['submitted_by']);
+        throw $e;
+    }
 
-        $campaign->update($data);
-
-        $campaign->beneficiaryTargets()->sync($targetIds);
-
-        $this->writeAuditLog(
-            'campaign_updated',
-            $campaign,
-            [
-                'title' => $campaign->title,
-                'status' => $campaign->status,
-            ],
-            $request
-        );
-    });
+    if ($newImagePath && $oldImagePath) {
+        Storage::disk('public')->delete($oldImagePath);
+    }
 
     return redirect()
         ->route('admin.campaigns.show', $campaign->id)
         ->with('success', 'Program Draft berhasil diperbarui.');
 }
-
 
     /**
      * Validasi data program.
@@ -301,6 +346,13 @@ public function update(Request $request, string $id)
         'description' => [
             'required',
             'string',
+        ],
+
+        'image' => [
+            'nullable',
+            'image',
+            'mimes:jpg,jpeg,png,webp',
+            'max:2048',
         ],
 
         'target_amount' => [
@@ -397,6 +449,53 @@ public function submitForApproval(Request $request, string $id)
             'success',
             'Program berhasil diajukan dan menunggu persetujuan Superadmin.'
         );
+}
+/**
+ * Membuat slug unik untuk kampanye.
+ */
+private function makeUniqueSlug(string $title, ?string $ignoreId = null): string
+{
+    $baseSlug = Str::slug($title);
+
+    if (empty($baseSlug)) {
+        $baseSlug = 'program';
+    }
+
+    $slug = $baseSlug;
+    $counter = 1;
+
+    while (
+        Campaign::where('slug', $slug)
+            ->when($ignoreId, function ($query) use ($ignoreId) {
+                $query->where('id', '!=', $ignoreId);
+            })
+            ->exists()
+    ) {
+        $slug = $baseSlug . '-' . $counter;
+        $counter++;
+    }
+
+    return $slug;
+}
+/**
+ * Mencatat aktivitas kampanye ke audit log.
+ */
+private function writeAuditLog(
+    string $action,
+    Campaign $campaign,
+    array $metadata,
+    Request $request
+): void {
+    DB::table('audit_logs')->insert([
+        'user_id' => auth()->id(),
+        'action' => $action,
+        'entity_type' => 'campaign',
+        'entity_id' => $campaign->id,
+        'metadata' => json_encode($metadata),
+        'ip_address' => $request->ip(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
 }
 
 }

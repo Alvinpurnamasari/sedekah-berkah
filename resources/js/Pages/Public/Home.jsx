@@ -272,8 +272,16 @@ export default function Home() {
                                             key={c.id}
                                         >
                                             <img
-                                                src="https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=85"
+                                                src={
+                                                    c.image
+                                                        ? `/storage/${c.image}`
+                                                        : "https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=85"
+                                                }
                                                 alt={c.title}
+                                                onError={(e) => {
+                                                    e.currentTarget.src =
+                                                        "https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=85";
+                                                }}
                                             />
 
                                             <div className="sb-campaign-body">

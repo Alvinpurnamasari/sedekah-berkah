@@ -23,6 +23,7 @@ export default function CampaignForm({
         location: campaign?.location || 'Yogyakarta',
         beneficiary_targets: campaign?.beneficiary_targets?.map(item => item.id) || [],
         ledger_account_id: campaign?.ledger_account_id || '',
+        image: null,
     });
 
     function toggleTarget(id) {
@@ -141,6 +142,42 @@ export default function CampaignForm({
                                 placeholder="Jelaskan tujuan, kegiatan, dan manfaat program..."
                             />
                             {form.errors.description && <small className="sc-error">{form.errors.description}</small>}
+                        </div>
+
+
+                        <div className="sc-field sc-full">
+                            <label>Gambar Program</label>
+
+                            {campaign?.image && (
+                                <div style={{ marginBottom: 12 }}>
+                                    <p style={{ marginBottom: 8 }}>Gambar saat ini:</p>
+                                    <img
+                                        src={`/storage/${campaign.image}`}
+                                        alt="Gambar program"
+                                        style={{
+                                            width: 220,
+                                            height: 140,
+                                            objectFit: 'cover',
+                                            borderRadius: 8,
+                                        }}
+                                    />
+                                </div>
+                            )}
+
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                onChange={e => form.setData('image', e.target.files[0] || null)}
+                            />
+
+                            {form.errors.image && (
+                                <small className="sc-error">{form.errors.image}</small>
+                            )}
+
+                            <small>
+                                Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.
+                                Kosongkan jika tidak ingin mengganti gambar.
+                            </small>
                         </div>
 
                         <div className="sc-field">
