@@ -17,8 +17,56 @@ class SettingsController extends Controller
             ->keyBy('setting_key')
             ->map(fn ($item) => $item->setting_value);
 
+        $programSettings = DB::table('settings')
+            ->where('setting_group', 'homepage')
+            ->pluck('setting_value', 'setting_key');
+
+        $programCategories = DB::table('campaign_categories')
+            ->whereExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('campaigns')
+                    ->whereColumn(
+                        'campaigns.category_id',
+                        'campaign_categories.id'
+                    )
+                    ->whereIn('campaigns.status', ['published', 'active']);
+            })
+            ->select('id', 'name')
+            ->get()
+            ->map(function ($category) use ($programSettings) {
+                $prefix = "program_{$category->id}_";
+
+                return [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                    'display_title' => $programSettings->get(
+                        $prefix . 'title',
+                        $category->name
+                    ),
+                    'display_description' => $programSettings->get(
+                        $prefix . 'description',
+                        ''
+                    ),
+                    'image_path' => $programSettings->get(
+                        $prefix . 'image',
+                        null
+                    ),
+                    'sort_order' => (int) $programSettings->get(
+                        $prefix . 'sort_order',
+                        999
+                    ),
+                    'is_active' => $programSettings->get(
+                        $prefix . 'is_active',
+                        '1'
+                    ) === '1',
+                ];
+            })
+            ->sortBy('sort_order')
+            ->values();
+
         return Inertia::render('Superadmin/Settings/Index', [
             'settings' => $settings,
+            'programCategories' => $programCategories,
             'flash' => [
                 'success' => session('success'),
             ],
@@ -56,7 +104,24 @@ class SettingsController extends Controller
             'facebook_url' => ['nullable', 'url', 'max:255'],
             'youtube_url' => ['nullable', 'url', 'max:255'],
             'tiktok_url' => ['nullable', 'url', 'max:255'],
-            
+
+            // Program Utama
+            'programs' => ['nullable', 'array'],
+            'programs.*.id' => [
+                'required',
+                'distinct',
+                'exists:campaign_categories,id',
+            ],
+            'programs.*.title' => ['required', 'string', 'max:150'],
+            'programs.*.description' => ['nullable', 'string', 'max:1000'],
+            'programs.*.sort_order' => ['required', 'integer', 'min:1'],
+            'programs.*.is_active' => ['required', 'boolean'],
+            'programs.*.image' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
         ]);
 
         $oldLogo = DB::table('settings')
@@ -126,11 +191,42 @@ class SettingsController extends Controller
             $seoSettings['favicon'] = $newFavicon;
         }
 
+        // Siapkan pengaturan dan gambar Program Utama
+        $programSettings = [];
+        $oldProgramImages = [];
+        $newProgramImages = [];
+
+        foreach ($validated['programs'] ?? [] as $index => $program) {
+            $prefix = "program_{$program['id']}_";
+
+            $programSettings[$prefix . 'title'] = $program['title'];
+            $programSettings[$prefix . 'description'] = $program['description'] ?? '';
+            $programSettings[$prefix . 'sort_order'] = (string) $program['sort_order'];
+            $programSettings[$prefix . 'is_active'] = $program['is_active'] ? '1' : '0';
+
+            if ($request->hasFile("programs.{$index}.image")) {
+                $oldImage = DB::table('settings')
+                    ->where('setting_key', $prefix . 'image')
+                    ->value('setting_value');
+
+                $newImage = $request->file("programs.{$index}.image")
+                    ->store('settings/programs', 'public');
+
+                $programSettings[$prefix . 'image'] = $newImage;
+                $newProgramImages[] = $newImage;
+
+                if ($oldImage) {
+                    $oldProgramImages[] = $oldImage;
+                }
+            }
+        }
+
         DB::transaction(function () use (
             $organizationSettings,
             $heroSettings,
             $seoSettings,
             $socialSettings,
+            $programSettings,
             $request
         ) {
             foreach ($organizationSettings as $key => $value) {
@@ -149,6 +245,10 @@ class SettingsController extends Controller
                 $this->saveSetting('social', $key, $value);
             }
 
+            foreach ($programSettings as $key => $value) {
+                $this->saveSetting('homepage', $key, $value);
+            }
+
             DB::table('audit_logs')->insert([
                 'user_id' => auth()->id(),
                 'action' => 'system_settings_updated',
@@ -156,14 +256,21 @@ class SettingsController extends Controller
                 'entity_id' => null,
                 'metadata' => json_encode([
                     'updated_keys' => array_merge(
-                            array_keys($organizationSettings),
-                            array_keys($heroSettings),
-                            array_keys($seoSettings),
-                            array_keys($socialSettings)
-                        ),
+                        array_keys($organizationSettings),
+                        array_keys($heroSettings),
+                        array_keys($seoSettings),
+                        array_keys($socialSettings),
+                        array_keys($programSettings)
+                    ),
                     'logo_updated' => $request->hasFile('logo'),
                     'hero_image_updated' => $request->hasFile('hero_image'),
                     'favicon_updated' => $request->hasFile('favicon'),
+                    'program_images_updated' => count(
+                        array_filter(
+                            array_keys($programSettings),
+                            fn ($key) => str_ends_with($key, '_image')
+                        )
+                    ),
                 ]),
                 'ip_address' => $request->ip(),
                 'created_at' => now(),
@@ -182,6 +289,10 @@ class SettingsController extends Controller
 
         if ($newFavicon && $oldFavicon) {
             Storage::disk('public')->delete($oldFavicon);
+        }
+
+        foreach ($oldProgramImages as $oldImage) {
+            Storage::disk('public')->delete($oldImage);
         }
 
         return redirect()

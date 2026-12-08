@@ -15,7 +15,11 @@ import {
 } from 'lucide-react';
 import '../../../../css/superadmin-settings.css';
 
-export default function SettingsIndex({ settings = {}, flash = {} }) {
+export default function SettingsIndex({
+    settings = {},
+    flash = {},
+    programCategories = [],
+}) {
     const { data, setData, post, processing, errors } = useForm({
         _method: 'PUT',
 
@@ -46,6 +50,17 @@ export default function SettingsIndex({ settings = {}, flash = {} }) {
         facebook_url: settings.facebook_url || '',
         youtube_url: settings.youtube_url || '',
         tiktok_url: settings.tiktok_url || '',
+
+        // Pengaturan Program Utama
+        programs: programCategories.map((category, index) => ({
+            id: category.id,
+            title: category.display_title || category.name,
+            description: category.display_description || '',
+            image: null,
+            image_path: category.image_path || null,
+            sort_order: category.sort_order ?? index + 1,
+            is_active: category.is_active ?? true,
+        })),
     });
 
     const [logoPreview, setLogoPreview] = useState(
@@ -290,6 +305,133 @@ export default function SettingsIndex({ settings = {}, flash = {} }) {
                             </div>
                         </div>
                     </section>
+
+{/* PENGATURAN PROGRAM UTAMA */}
+<section className="ss-card">
+    <div className="ss-card-heading">
+        <Image size={21} />
+        <div>
+            <h2>Program Utama</h2>
+            <p>Atur nama, deskripsi, gambar, dan urutan kategori program di halaman beranda.</p>
+        </div>
+    </div>
+
+    {data.programs.length === 0 ? (
+        <p>Belum ada kategori program. Tambahkan kategori melalui menu pengelolaan kategori kampanye.</p>
+    ) : (
+        data.programs.map((program, index) => (
+            <div key={program.id} className="ss-program-item">
+                <h3>Program {index + 1}</h3>
+
+                <div className="ss-form-grid">
+                    <div className="ss-field ss-full">
+                        <label>Nama Program</label>
+                        <input
+                            value={program.title}
+                            onChange={e => {
+                                const programs = [...data.programs];
+                                programs[index].title = e.target.value;
+                                setData('programs', programs);
+                            }}
+                        />
+                        {errors[`programs.${index}.title`] && (
+                            <small className="ss-error">{errors[`programs.${index}.title`]}</small>
+                        )}
+                    </div>
+
+                    <div className="ss-field ss-full">
+                        <label>Deskripsi Program</label>
+                        <textarea
+                            rows="3"
+                            value={program.description}
+                            onChange={e => {
+                                const programs = [...data.programs];
+                                programs[index].description = e.target.value;
+                                setData('programs', programs);
+                            }}
+                        />
+                        {errors[`programs.${index}.description`] && (
+                            <small className="ss-error">{errors[`programs.${index}.description`]}</small>
+                        )}
+                    </div>
+
+                    <div className="ss-field">
+                        <label>Urutan Tampil</label>
+                        <input
+                            type="number"
+                            min="1"
+                            value={program.sort_order}
+                            onChange={e => {
+                                const programs = [...data.programs];
+                                programs[index].sort_order = e.target.value;
+                                setData('programs', programs);
+                            }}
+                        />
+                    </div>
+
+                    <div className="ss-field">
+                        <label>Status Program</label>
+                        <select
+                            value={program.is_active ? '1' : '0'}
+                            onChange={e => {
+                                const programs = [...data.programs];
+                                programs[index].is_active = e.target.value === '1';
+                                setData('programs', programs);
+                            }}
+                        >
+                            <option value="1">Tampilkan</option>
+                            <option value="0">Sembunyikan</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div className="ss-logo-section">
+                    <div className="ss-logo-preview" style={{ width: 180, height: 120 }}>
+                        {program.image instanceof File ? (
+                            <img
+                                src={URL.createObjectURL(program.image)}
+                                alt={program.title}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                        ) : program.image_path ? (
+                            <img
+                                src={`/storage/${program.image_path}`}
+                                alt={program.title}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                        ) : (
+                            <Image size={36} />
+                        )}
+                    </div>
+
+                    <div>
+                        <strong>Gambar Program</strong>
+                        <p>Format JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
+                        <label className="ss-upload-button">
+                            <Upload size={16} />
+                            Pilih Gambar
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                hidden
+                                onChange={e => {
+                                    const file = e.target.files[0];
+                                    if (!file) return;
+                                    const programs = [...data.programs];
+                                    programs[index].image = file;
+                                    setData('programs', programs);
+                                }}
+                            />
+                        </label>
+                        {errors[`programs.${index}.image`] && (
+                            <small className="ss-error">{errors[`programs.${index}.image`]}</small>
+                        )}
+                    </div>
+                </div>
+            </div>
+        ))
+    )}
+</section>
 
 {/* INFORMASI FOOTER */}
 <section className="ss-card">

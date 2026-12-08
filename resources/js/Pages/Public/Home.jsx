@@ -4,25 +4,10 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import '../../../css/home.css';
 import PublicLayout from '../../Components/PublicLayout';
 
-const programs = [
-    {
-        name: 'Jumat Berkah',
-        slug: 'jumat-berkah',
-        desc: 'Nasi kotak, makanan, minuman, dan sembako untuk masyarakat yang membutuhkan.',
-        image: 'https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=85',
-    },
-    {
-        name: 'Subuh Berkah',
-        slug: 'subuh-berkah',
-        desc: 'Sarapan dan minuman hangat untuk pekerja pagi dan masyarakat sekitar.',
-        image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85',
-    },
-    {
-        name: 'Sedekah Jalanan',
-        slug: 'sedekah-jalanan',
-        desc: 'Bantuan langsung untuk pemulung, tukang becak, pengamen, lansia, dan pekerja jalanan.',
-        image: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=900&q=85',
-    },
+const programImages = [
+    'https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=900&q=85',
+    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=85',
+    'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=900&q=85',
 ];
 
 const photos = [
@@ -62,6 +47,7 @@ export default function Home() {
 
     const organization = props.organization || {};
     const campaigns = props.campaigns || [];
+    const programCategories = props.programCategories || [];
     const stats = props.stats || {};
     const transparency = props.transparency || {};
 
@@ -218,21 +204,34 @@ export default function Home() {
                         </div>
 
                         <div className="sb-program-grid">
-                            {programs.map((p) => (
-                                <Link
-                                    href={`/program/${p.slug}`}
-                                    className="sb-program-card"
-                                    key={p.slug}
-                                >
-                                    <img src={p.image} alt={p.name} />
+                            {programCategories.length > 0 ? (
+                                programCategories.map((program, index) => (
+                                    <Link
+                                        href="/program"
+                                        className="sb-program-card"
+                                        key={program.id}
+                                    >
+                                        <img
+                                            src={
+                                                program.image_path
+                                                    ? `/storage/${program.image_path}`
+                                                    : programImages[index % programImages.length]
+                                            }
+                                            alt={program.name}
+                                        />
 
-                                    <div>
-                                        <h3>{p.name}</h3>
-                                        <p>{p.desc}</p>
-                                        <b>Lihat kampanye →</b>
-                                    </div>
-                                </Link>
-                            ))}
+                                        <div>
+                                            <h3>{program.name}</h3>
+                                            <p>{program.description || 'Lihat kampanye yang tersedia dalam kategori ini.'}</p>
+                                            <b>Lihat kampanye →</b>
+                                        </div>
+                                    </Link>
+                                ))
+                            ) : (
+                                <p className="sb-demo-note">
+                                    Belum ada kategori program dengan kampanye yang dipublikasikan.
+                                </p>
+                            )}
                         </div>
                     </div>
                 </section>

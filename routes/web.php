@@ -140,6 +140,65 @@ $operationalSupportTotal = (int) DB::table('donations')
         ->limit(3)
         ->get();
 
+
+       
+$programSettings = DB::table('settings')
+->where('setting_group', 'homepage')
+->pluck('setting_value', 'setting_key');
+
+$programCategories = DB::table('campaign_categories')
+->join(
+    'campaigns',
+    'campaigns.category_id',
+    '=',
+    'campaign_categories.id'
+)
+->whereIn('campaigns.status', ['published', 'active'])
+->select(
+    'campaign_categories.id',
+    'campaign_categories.name'
+)
+->selectRaw('MIN(campaigns.description) as default_description')
+->groupBy(
+    'campaign_categories.id',
+    'campaign_categories.name'
+)
+->get()
+->map(function ($category) use ($programSettings) {
+    $prefix = "program_{$category->id}_";
+
+    $isActive = $programSettings->get(
+        $prefix . 'is_active',
+        '1'
+    ) === '1';
+
+    return [
+        'id' => $category->id,
+        'name' => $programSettings->get(
+            $prefix . 'title',
+            $category->name
+        ),
+        'description' => $programSettings->get(
+            $prefix . 'description',
+            $category->default_description ?? ''
+        ),
+        'image_path' => $programSettings->get(
+            $prefix . 'image',
+            null
+        ),
+        'sort_order' => (int) $programSettings->get(
+            $prefix . 'sort_order',
+            999
+        ),
+        'is_active' => $isActive,
+    ];
+})
+->filter(fn ($category) => $category['is_active'])
+->sortBy('sort_order')
+->take(3)
+->values();
+
+
     return Inertia::render('Public/Home', [
         'campaigns' => $campaigns,
         'stats' => [
@@ -157,13 +216,19 @@ $operationalSupportTotal = (int) DB::table('donations')
             'operationalSupportTotal' => $operationalSupportTotal,
         ],
 
+        'programCategories' => $programCategories,
     ]);
 })->name('home');
 
 
 Route::get('/program', function () {
     $campaigns = DB::table('campaigns')
-        ->leftJoin('campaign_categories', 'campaigns.category_id', '=', 'campaign_categories.id')
+        ->leftJoin(
+            'campaign_categories',
+            'campaigns.category_id',
+            '=',
+            'campaign_categories.id'
+        )
         ->select(
             'campaigns.id',
             'campaigns.title',
@@ -191,8 +256,15 @@ Route::get('/program', function () {
         }, 'donation_count')
         ->selectSub(function ($query) {
             $query->from('donations')
-                ->join('beneficiary_targets', 'donations.beneficiary_target_id', '=', 'beneficiary_targets.id')
-                ->selectRaw("GROUP_CONCAT(DISTINCT beneficiary_targets.name SEPARATOR '||')")
+                ->join(
+                    'beneficiary_targets',
+                    'donations.beneficiary_target_id',
+                    '=',
+                    'beneficiary_targets.id'
+                )
+                ->selectRaw(
+                    "GROUP_CONCAT(DISTINCT beneficiary_targets.name SEPARATOR '||')"
+                )
                 ->whereColumn('donations.campaign_id', 'campaigns.id')
                 ->where('donations.payment_status', 'paid')
                 ->where('donations.is_simulated', false);
