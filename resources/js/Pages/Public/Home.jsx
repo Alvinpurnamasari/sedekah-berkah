@@ -208,23 +208,19 @@ export default function Home() {
                                 programCategories.map((program, index) => (
                                     <Link
                                         href="/program"
-                                        className="sb-program-card"
+                                        className="sb-program-card sb-program-shortcut"
                                         key={program.id}
                                     >
-                                        <img
-                                            src={
-                                                program.image_path
-                                                    ? `/storage/${program.image_path}`
-                                                    : programImages[index % programImages.length]
-                                            }
-                                            alt={program.name}
-                                        />
+                                        <span className="sb-program-number">
+                                            {String(index + 1).padStart(2, '0')}
+                                        </span>
 
                                         <div>
                                             <h3>{program.name}</h3>
-                                            <p>{program.description || 'Lihat kampanye yang tersedia dalam kategori ini.'}</p>
-                                            <b>Lihat kampanye →</b>
+                                            <p>Jelajahi kategori sedekah ini</p>
                                         </div>
+
+                                        <span className="sb-program-arrow">→</span>
                                     </Link>
                                 ))
                             ) : (
@@ -233,6 +229,7 @@ export default function Home() {
                                 </p>
                             )}
                         </div>
+
                     </div>
                 </section>
 
