@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use App\Models\GoodnessStoryDocument;
 
 class GoodnessStoryController extends Controller
 {
@@ -288,4 +289,31 @@ class GoodnessStoryController extends Controller
                 'actual_quantity',
             ]);
     }
+
+    public function showDocument(string $documentId)
+{
+    $regionId = auth()->user()->region_id;
+
+    abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
+
+    $document = GoodnessStoryDocument::with('story.distribution')
+        ->whereHas('story.distribution', function ($query) use ($regionId) {
+            $query->where('region_id', $regionId);
+        })
+        ->findOrFail($documentId);
+
+    $disk = Storage::disk('local');
+
+    abort_unless(
+        $disk->exists($document->file_path),
+        404,
+        'Dokumentasi tidak ditemukan.'
+    );
+
+    return response()->file($disk->path($document->file_path), [
+        'Content-Type' => $disk->mimeType($document->file_path),
+        'Cache-Control' => 'private, no-store',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+}
 }

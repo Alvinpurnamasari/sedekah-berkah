@@ -4,7 +4,8 @@ import {
     LayoutDashboard, Users, Megaphone, Wallet,
     Receipt, HandHeart, ClipboardList, ChartNoAxesCombined,
     History, Settings, LogOut, Menu, X, Bell, ShieldCheck,
-    ArrowLeftRight, Landmark, ChartPie, CreditCard, MapPin
+    ArrowLeftRight, Landmark, ChartPie, CreditCard, MapPin,
+    BookOpen
 } from 'lucide-react';
 import '../../css/superadmin.css';
 
@@ -20,6 +21,7 @@ const menus = [
     { id: 'transactions', label: 'Manajemen Transaksi', icon: Receipt, url: '/superadmin/transaksi' },
     { id: 'reconciliation', label: 'Rekonsiliasi Transaksi', icon: ArrowLeftRight, url: '/superadmin/rekonsiliasi' },
     { id: 'distribution', label: 'Penyaluran Dana', icon: HandHeart, url: '/superadmin/penyaluran' },
+    { id: 'stories', label: 'Cerita Kebaikan', icon: BookOpen, url: '/superadmin/cerita-kebaikan' },
     { id: 'expenses', label: 'Pengeluaran & Persetujuan', icon: ClipboardList, url: '/superadmin/pengeluaran' },
     { id: 'reports', label: 'Laporan & Transparansi', icon: ChartNoAxesCombined, url: '/superadmin/laporan' },
     { id: 'audit', label: 'Audit Log', icon: ClipboardList, url: '/superadmin/audit-log' },

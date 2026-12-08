@@ -18,4 +18,5 @@ class GoodnessStoryDocument extends Model
     {
         return $this->belongsTo(GoodnessStory::class, 'story_id');
     }
+    
 }

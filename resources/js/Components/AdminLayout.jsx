@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import {
@@ -10,6 +9,7 @@ import {
     Images,
     Wallet,
     FileText,
+    BookOpen,
     LogOut,
     ShieldCheck,
     Menu,
@@ -68,6 +68,12 @@ const adminMenus = [
         label: 'Laporan Kegiatan',
         icon: FileText,
         url: '/admin/laporan-kegiatan',
+    },
+    {
+        id: 'stories',
+        label: 'Cerita Kebaikan',
+        icon: BookOpen,
+        url: '/admin/cerita-kebaikan',
     },
 ];
 

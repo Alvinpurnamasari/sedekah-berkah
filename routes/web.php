@@ -28,7 +28,7 @@ use App\Http\Controllers\Admin\GoodnessStoryController;
 use App\Http\Controllers\Superadmin\RegionManagementController;
 use App\Http\Controllers\Admin\BeneficiaryTargetController as AdminBeneficiaryTargetController;
 use App\Http\Controllers\Superadmin\BeneficiaryTargetController as SuperadminBeneficiaryTargetController;
-
+use App\Http\Controllers\Superadmin\GoodnessStoryController as SuperadminGoodnessStoryController;
 
 Route::get('/', function () {
     // Total sedekah dari donasi nyata yang sudah dibayar.
@@ -633,6 +633,10 @@ Route::middleware('role:admin')
             Route::get('/{id}/edit', [GoodnessStoryController::class, 'edit'])->name('edit');
             Route::put('/{id}', [GoodnessStoryController::class, 'update'])->name('update');
             Route::delete('/{id}', [GoodnessStoryController::class, 'destroy'])->name('destroy');
+            Route::get('/dokumentasi/{documentId}', [
+                GoodnessStoryController::class,
+                'showDocument'
+            ])->name('documents.show');
         });
         // Dokumentasi kegiatan Admin
         Route::middleware('role:admin')
@@ -958,13 +962,45 @@ Route::middleware('role:superadmin')->prefix('superadmin')->name('superadmin.')-
             [DistributionController::class, 'toggleDocumentVisibility']
         )->name('distributions.documents.visibility');
 
+        // Manajemen Cerita Kebaikan
+Route::get('/cerita-kebaikan', [
+    SuperadminGoodnessStoryController::class,
+    'index'
+])->name('stories.index');
+
+Route::get('/cerita-kebaikan/{id}', [
+    SuperadminGoodnessStoryController::class,
+    'show'
+])->name('stories.show');
+
+Route::post('/cerita-kebaikan/{id}/setujui', [
+    SuperadminGoodnessStoryController::class,
+    'approve'
+])->name('stories.approve');
+
+Route::post('/cerita-kebaikan/{id}/tolak', [
+    SuperadminGoodnessStoryController::class,
+    'reject'
+])->name('stories.reject');
+
+Route::post('/cerita-kebaikan/{id}/publikasikan', [
+    SuperadminGoodnessStoryController::class,
+    'publish'
+])->name('stories.publish');
+
+Route::get('/cerita-kebaikan/dokumentasi/{documentId}', [
+    SuperadminGoodnessStoryController::class,
+    'showDocument'
+])->name('stories.documents.show');
+
      // Manajemen Wilayah
      Route::get('/wilayah', [RegionManagementController::class, 'index'])
      ->name('regions.index');
  
      Route::post('/wilayah', [RegionManagementController::class, 'store'])
      ->name('regions.store');
- 
+
+
      Route::put('/wilayah/{id}', [RegionManagementController::class, 'update'])
      ->name('regions.update');
  
