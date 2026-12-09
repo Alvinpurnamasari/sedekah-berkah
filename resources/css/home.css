@@ -644,7 +644,7 @@
     }
     @media(max-width:760px) {
         .sb-header {
-            display: none;
+            display: block;
         }
         .sb-container {
             width:min(100% - 36px,560px);
@@ -658,14 +658,24 @@
             height:38px;
         }
         .sb-menu-button {
-            display:block;
-            order:3;
-            margin-left:2px;
-            cursor:pointer;
+            display: block !important;
+            order: 2;
+            flex-shrink: 0;
+            margin-left: 2px;
+            padding: 6px 8px;
+            color: var(--green);
+            font-size: 27px;
+            line-height: 1;
+            cursor: pointer;
         }
         .sb-nav-actions {
-            margin-left:auto;
-            gap:12px;
+            order: 1;
+            margin-left: auto;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .sb-nav-actions .sb-login {
+            display: none;
         }
         .sb-nav-donate {
             min-height:40px;

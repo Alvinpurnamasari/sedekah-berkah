@@ -323,6 +323,11 @@ Route::get('/cerita-kebaikan/dokumentasi/{documentId}', [
     'showDocument'
 ])->name('public.stories.documents.show');
 
+Route::get('/cerita-kebaikan/{id}', [
+    PublicStoryController::class,
+    'show'
+])->name('stories.show');
+
 Route::get('/tentang', function () {
     return Inertia::render('Public/About');
 })->name('about');

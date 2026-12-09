@@ -143,7 +143,9 @@ export default function Stories({ stories = [] }) {
                                                                 style={{
                                                                     width: '100%',
                                                                     height: 230,
-                                                                    objectFit: 'cover',
+                                                                    objectFit: 'contain',
+                                                                    objectPosition: 'center',
+                                                                    backgroundColor: '#ffffff',
                                                                     display: 'block',
                                                                 }}
                                                             />
@@ -220,16 +222,19 @@ export default function Stories({ stories = [] }) {
                                                         color: '#68776d',
                                                         fontSize: 14,
                                                         lineHeight: 1.8,
-                                                        margin: '0 0 18px',
+                                                        margin: '0 0 16px',
                                                         whiteSpace: 'pre-line',
                                                     }}
                                                 >
-                                                    {story.content}
+                                                    {story.content.length > 180
+                                                        ? `${story.content.substring(0, 180).trim()}...`
+                                                        : story.content}
                                                 </p>
                                             )}
                                             {story.documents?.some(
                                                 (document) => document.caption
                                             ) && (
+                                                
                                                 <div style={{ marginBottom: 18 }}>
                                                     {story.documents
                                                         .filter((document) => document.caption)
@@ -248,7 +253,22 @@ export default function Stories({ stories = [] }) {
                                                         ))}
                                                 </div>
                                             )}
-
+                                            <Link
+                                                href={`/cerita-kebaikan/${story.id}`}
+                                                style={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: 8,
+                                                    color: '#176b43',
+                                                    fontSize: 14,
+                                                    fontWeight: 700,
+                                                    textDecoration: 'none',
+                                                    marginBottom: 20,
+                                                }}
+                                            >
+                                                Baca Cerita Selengkapnya
+                                                <ArrowRight size={17} />
+                                            </Link>
                                             <div
                                                 style={{
                                                     display: 'grid',
