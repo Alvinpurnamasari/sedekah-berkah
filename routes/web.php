@@ -29,6 +29,7 @@ use App\Http\Controllers\Superadmin\RegionManagementController;
 use App\Http\Controllers\Admin\BeneficiaryTargetController as AdminBeneficiaryTargetController;
 use App\Http\Controllers\Superadmin\BeneficiaryTargetController as SuperadminBeneficiaryTargetController;
 use App\Http\Controllers\Superadmin\GoodnessStoryController as SuperadminGoodnessStoryController;
+use App\Http\Controllers\Superadmin\CampaignCategoryController;
 
 Route::get('/', function () {
     // Total sedekah dari donasi nyata yang sudah dibayar.
@@ -803,6 +804,27 @@ Route::middleware('role:superadmin')->prefix('superadmin')->name('superadmin.')-
         
     Route::delete('/program/{id}', [CampaignManagementController::class, 'destroy'])
         ->name('campaigns.destroy');
+
+    // Manajemen Kategori Program
+    Route::get('/kategori-program', [
+        CampaignCategoryController::class,
+        'index'
+    ])->name('campaign-categories.index');
+
+    Route::post('/kategori-program', [
+        CampaignCategoryController::class,
+        'store'
+    ])->name('campaign-categories.store');
+
+    Route::put('/kategori-program/{id}', [
+        CampaignCategoryController::class,
+        'update'
+    ])->name('campaign-categories.update');
+
+    Route::delete('/kategori-program/{id}', [
+        CampaignCategoryController::class,
+        'destroy'
+    ])->name('campaign-categories.destroy');
 
     Route::get('/keuangan', [FinanceController::class, 'index'])
         ->name('finance.index');
