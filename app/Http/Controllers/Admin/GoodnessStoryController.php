@@ -14,12 +14,17 @@ use App\Models\GoodnessStoryDocument;
 
 class GoodnessStoryController extends Controller
 {
-    public function index()
+    
+public function index()
 {
     $regionId = auth()->user()->region_id;
+
     abort_unless($regionId, 403, 'Akun Admin belum memiliki wilayah.');
 
-    $stories = GoodnessStory::with('distribution:id,title,distribution_date,location')
+    $stories = GoodnessStory::with([
+        'distribution:id,title,distribution_date,location'
+    ])
+        ->withCount('documents')
         ->whereHas('distribution', function ($query) use ($regionId) {
             $query->where('region_id', $regionId);
         })

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Link, usePage, router } from '@inertiajs/react';
 import '../../css/home.css';
@@ -9,11 +8,9 @@ import {
     Heart,
     FileText,
     UserRound,
-    MessageCircle,
     Instagram,
     Facebook,
     Youtube,
-    Music2,
 } from 'lucide-react';
 
 export default function PublicLayout({ children }) {
@@ -51,20 +48,18 @@ export default function PublicLayout({ children }) {
             return currentPath === '/';
         }
 
-        if (path === '/program') {
+        if (
+            path === '/program' ||
+            path === '/cerita-kebaikan'
+        ) {
             return (
-                currentPath === '/program' ||
-                currentPath.startsWith('/program/')
+                currentPath === path ||
+                currentPath.startsWith(`${path}/`)
             );
         }
 
         return currentPath === path;
     };
-
-    const isAccountActive = () =>
-        currentPath.startsWith('/akun') ||
-        currentPath === '/login' ||
-        currentPath === '/daftar';
 
     const Brand = () => (
         <Link href="/" className="sb-brand">
@@ -88,14 +83,18 @@ export default function PublicLayout({ children }) {
                 <div className="sb-container sb-nav">
                     <Brand />
 
+                    {/* Tombol menu hamburger mobile */}
                     <button
+                        type="button"
                         className="sb-menu-button"
                         onClick={() => setMenuOpen(!menuOpen)}
-                        aria-label="Buka menu"
+                        aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
+                        aria-expanded={menuOpen}
                     >
                         {menuOpen ? '×' : '☰'}
                     </button>
 
+                    {/* Navigasi utama */}
                     <nav className={`sb-links ${menuOpen ? 'open' : ''}`}>
                         <Link
                             href="/"
@@ -111,6 +110,16 @@ export default function PublicLayout({ children }) {
                             onClick={() => setMenuOpen(false)}
                         >
                             Program
+                        </Link>
+
+                        <Link
+                            href="/cerita-kebaikan"
+                            className={
+                                isActive('/cerita-kebaikan') ? 'active' : ''
+                            }
+                            onClick={() => setMenuOpen(false)}
+                        >
+                            Cerita Kebaikan
                         </Link>
 
                         <Link
@@ -132,6 +141,7 @@ export default function PublicLayout({ children }) {
                         </Link>
                     </nav>
 
+                    {/* Tombol login dan sedekah */}
                     <div className="sb-nav-actions">
                         {isLoggedIn ? (
                             <div className="sb-profile-dropdown">
@@ -186,6 +196,7 @@ export default function PublicLayout({ children }) {
 
             {children}
 
+            {/* Footer */}
             <footer className="sb-footer">
                 <div className="sb-container">
                     <div className="sb-footer-grid">
@@ -273,7 +284,7 @@ export default function PublicLayout({ children }) {
                                             fill="currentColor"
                                             aria-hidden="true"
                                         >
-                                            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.15 1.6 5.96L0 24l6.3-1.65a11.9 11.9 0 0 0 5.75 1.47h.01c6.55 0 11.89-5.34 11.89-11.89a11.8 11.8 0 0 0-3.43-8.45ZM12.06 21.8a9.9 9.9 0 0 1-5.05-1.38l-.36-.21-3.74.98.99-3.65-.24-.37a9.87 9.87 0 1 1 8.4 4.63Zm5.42-7.4c-.3-.15-1.77-.87-2.05-.97-.28-.1-.48-.15-.68.15-.2.3-.78.97-.96 1.17-.18.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.46-.89-.8-1.49-1.78-1.67-2.08-.18-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.03-.53-.08-.15-.68-1.63-.93-2.23-.24-.58-.49-.5-.68-.51h-.58c-.2 0-.53.07-.81.38-.28.3-1.06 1.03-1.06 2.51s1.09 2.91 1.24 3.11c.15.2 2.14 3.27 5.19 4.58.73.32 1.3.51 1.75.65.73.23 1.4.2 1.93.12.59-.09 1.77-.72 2.02-1.43.25-.7.25-1.3.18-1.43-.08-.13-.28-.2-.58-.35Z" />
+                                            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.15 1.6 5.96L0 24l6.3-1.65a11.9 11.9 0 0 0 5.75 1.47h.01c6.55 0 11.89-5.34 11.89-11.89a11.8 11.8 0 0 0-3.43-8.45ZM12.06 21.8a9.9 9.9 0 0 1-5.05-1.38l-.36-.21-3.74.98.99-3.65-.24-.37a9.87 9.87 0 1 1 8.4 4.63Zm5.42-7.4c-.3-.15-1.77-.87-2.05-.97-.28-.1-.48-.15-.68.15-.2.3-.78.97-.96 1.17-.18.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.46-.89-.8-1.49-1.78-1.67-2.08-.18-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.18.2-.3.3-.5.1-.2.05-.38-.03-.53-.08-.15-.68-1.63-.93-2.23-.24-.58-.49-.5-.68-.51h-.58c-.2 0-.53.07-.81.38-.28.3-1.06 1.03-1.06 2.51s1.09 2.91 1.24 3.11c.73.32 1.3.51 1.75.65.73.23 1.4.2 1.93.12.59-.09 1.77-.72 2.02-1.43.25-.7.25-1.3.18-1.43-.08-.13-.28-.2-.58-.35Z" />
                                         </svg>
                                     </a>
                                 )}
@@ -345,6 +356,7 @@ export default function PublicLayout({ children }) {
                 </div>
             </footer>
 
+            {/* Navigasi bawah mobile: hanya menu penting */}
             <nav className="sb-mobile-bottom">
                 <Link
                     href="/"

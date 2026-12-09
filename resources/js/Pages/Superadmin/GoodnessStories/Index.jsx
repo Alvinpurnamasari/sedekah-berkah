@@ -1,6 +1,5 @@
-
 import React from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import SuperadminLayout from '../../../Components/SuperadminLayout';
 import {
     BookOpen,
@@ -8,6 +7,7 @@ import {
     CheckCircle2,
     Send,
     XCircle,
+    Eye,
 } from 'lucide-react';
 import '../../../../css/superadmin-campaigns.css';
 
@@ -116,6 +116,7 @@ export default function GoodnessStoriesIndex({
                                     <th className="px-5 py-4">Dikirim Oleh</th>
                                     <th className="px-5 py-4">Tanggal</th>
                                     <th className="px-5 py-4">Status</th>
+                                    <th className="px-5 py-4 text-center">Aksi</th>
                                 </tr>
                             </thead>
 
@@ -131,31 +132,46 @@ export default function GoodnessStoriesIndex({
                                                     stories.per_page +
                                                     index + 1}
                                             </td>
+
                                             <td className="px-5 py-4 font-medium text-gray-800">
                                                 {story.title}
                                             </td>
+
                                             <td className="px-5 py-4">
                                                 {story.distribution?.region?.name || '-'}
                                             </td>
+
                                             <td className="px-5 py-4">
                                                 {story.creator?.name || '-'}
                                             </td>
+
                                             <td className="px-5 py-4">
                                                 {story.created_at
                                                     ? new Date(story.created_at).toLocaleDateString('id-ID')
                                                     : '-'}
                                             </td>
+
                                             <td className="px-5 py-4">
                                                 <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
                                                     {statusLabels[story.status] || story.status}
                                                 </span>
+                                            </td>
+
+                                            <td className="px-5 py-4 text-center">
+                                                <Link
+                                                    href={`/superadmin/cerita-kebaikan/${story.id}`}
+                                                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-100"
+                                                >
+                                                    <Eye size={16} />
+                                                    Lihat Detail
+                                                </Link>
                                             </td>
                                         </tr>
                                     ))
                                 ) : (
                                     <tr>
                                         <td
-                                            colSpan="6"
+                                            colSpan="7"
                                             className="px-5 py-12 text-center text-gray-500"
                                         >
                                             <BookOpen

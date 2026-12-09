@@ -134,7 +134,7 @@ export default function Stories({ stories = [] }) {
                                                     >
                                                         {document.file_type === 'photo' ? (
                                                             <img
-                                                                src={`/dokumentasi/${document.id}`}
+                                                                src={document.url}
                                                                 alt={
                                                                     document.caption ||
                                                                     story.title
@@ -169,7 +169,7 @@ export default function Stories({ stories = [] }) {
                                                                     Dokumentasi Video
                                                                 </span>
                                                                 <a
-                                                                    href={`/dokumentasi/${document.id}`}
+                                                                    href={document.url}
                                                                     target="_blank"
                                                                     rel="noreferrer"
                                                                     style={{
@@ -214,6 +214,19 @@ export default function Stories({ stories = [] }) {
                                                 {story.title}
                                             </h2>
 
+                                            {story.content && (
+                                                <p
+                                                    style={{
+                                                        color: '#68776d',
+                                                        fontSize: 14,
+                                                        lineHeight: 1.8,
+                                                        margin: '0 0 18px',
+                                                        whiteSpace: 'pre-line',
+                                                    }}
+                                                >
+                                                    {story.content}
+                                                </p>
+                                            )}
                                             {story.documents?.some(
                                                 (document) => document.caption
                                             ) && (
@@ -252,10 +265,10 @@ export default function Stories({ stories = [] }) {
                                                     }}
                                                 >
                                                     <CalendarDays size={17} />
-                                                    {formatDate(story.distribution_date)}
+                                                    {formatDate(story.distribution?.distribution_date)}
                                                 </div>
 
-                                                {story.location && (
+                                                {story.distribution?.location && (
                                                     <div
                                                         style={{
                                                             display: 'flex',
@@ -264,7 +277,7 @@ export default function Stories({ stories = [] }) {
                                                         }}
                                                     >
                                                         <MapPin size={17} />
-                                                        {story.location}
+                                                        {story.distribution.location}
                                                     </div>
                                                 )}
 
@@ -276,7 +289,7 @@ export default function Stories({ stories = [] }) {
                                                     }}
                                                 >
                                                     <Users size={17} />
-                                                    {story.actual_quantity || 0} penerima manfaat
+                                                    {story.distribution?.actual_quantity || 0} penerima manfaat
                                                 </div>
 
                                                 <div
@@ -287,7 +300,7 @@ export default function Stories({ stories = [] }) {
                                                     }}
                                                 >
                                                     <Wallet size={17} />
-                                                    {formatRupiah(story.total_cost)}
+                                                    {formatRupiah(story.distribution?.total_cost)}
                                                 </div>
                                             </div>
                                         </div>

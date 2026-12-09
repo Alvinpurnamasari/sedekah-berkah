@@ -24,6 +24,10 @@ const storyStatus = {
         label: 'Menunggu pemeriksaan',
         className: 'pending',
     },
+    approved: {
+        label: 'Disetujui',
+        className: 'approved',
+    },
     published: {
         label: 'Telah diterbitkan',
         className: 'approved',
@@ -179,7 +183,7 @@ export default function Index({ stories }) {
 
                                                 <span>
                                                     <ImageIcon size={16} />
-                                                    {item.documents?.length || 0}{' '}
+                                                    {item.documents_count || 0}{' '}
                                                     media
                                                 </span>
                                             </div>
@@ -238,6 +242,13 @@ export default function Index({ stories }) {
                                                         <span className="ad-detail-link">
                                                             <Send size={16} />
                                                             Menunggu Superadmin
+                                                        </span>
+                                                    )}
+
+                                                    {item.status === 'approved' && (
+                                                        <span className="ad-detail-link">
+                                                            <BookOpen size={16} />
+                                                            Menunggu publikasi Superadmin
                                                         </span>
                                                     )}
 
