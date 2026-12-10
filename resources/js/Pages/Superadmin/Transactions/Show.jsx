@@ -328,6 +328,11 @@ export default function TransactionShow({
                                         {},
                                         {
                                             preserveScroll: true,
+                                            onSuccess: () => {
+                                                router.reload({
+                                                    only: ['transaction'],
+                                                });
+                                            },
                                         }
                                     );
                                 }

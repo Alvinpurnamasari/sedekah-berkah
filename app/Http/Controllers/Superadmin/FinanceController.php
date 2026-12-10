@@ -69,8 +69,9 @@ class FinanceController extends Controller
             ->orderBy('campaigns.title')
             ->get();
 
-        $recentDonations = DB::table('donations')
+            $recentDonations = DB::table('donations')
             ->where('donations.is_simulated', false)
+            ->where('donations.payment_status', 'paid')
             ->join('campaigns', 'campaigns.id', '=', 'donations.campaign_id')
             ->select(
                 'donations.id',
