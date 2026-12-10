@@ -212,156 +212,150 @@ export default function Checkout({
     }
 
     // Membuat transaksi donasi
-    async function submitDonation(event) {
-        event.preventDefault();
+// Menampilkan instruksi transfer tanpa membuat transaksi di database
+async function submitDonation(event) {
+    event.preventDefault();
 
-        if (!campaign) {
-            return;
-        }
+    if (!campaign) return;
 
-        // Wajib login sebelum membuat transaksi
-        if (!isLoggedIn) {
-            saveCheckoutDraft();
+    if (!isLoggedIn) {
+        saveCheckoutDraft();
 
-            router.visit(
-                `/login?redirect=${encodeURIComponent(`/checkout/${slug}`)}`
-            );
+        router.visit(
+            `/login?redirect=${encodeURIComponent(`/checkout/${slug}`)}`
+        );
 
-            return;
-        }
-
-        if (
-            !Number.isInteger(selectedAmount) ||
-            selectedAmount < 5000
-        ) {
-            alert('Nominal sedekah minimal Rp5.000.');
-            return;
-        }
-
-        if (!Number.isInteger(operationalAmount) || operationalAmount < 0) {
-            alert('Nominal dukungan operasional tidak valid.');
-            return;
-        }
-
-        if (!name.trim()) {
-            alert('Silakan isi nama pensedekah.');
-            return;
-        }
-
-        // QRIS dan E-Wallet belum diintegrasikan
-        if (paymentMethod !== 'bank_transfer') {
-            alert(
-                'Metode pembayaran ini belum tersedia. Silakan pilih Transfer Bank.'
-            );
-            return;
-        }
-
-        if (!selectedDonationAccountId) {
-            alert('Silakan pilih rekening bank tujuan transfer.');
-            return;
-        }
-
-        setBusy(true);
-
-        try {
-            const response = await axios.post('/api/v1/donations', {
-                campaign_id: campaign.id,
-
-                beneficiary_target_id: targetId || null,
-
-                donor: {
-                    name: name.trim(),
-                    email: contact.includes('@')
-                        ? contact.trim()
-                        : null,
-                    phone: contact.includes('@')
-                        ? null
-                        : contact.trim() || null,
-                },
-
-                donation_amount: selectedAmount,
-                operational_support: operationalAmount,
-
-                is_anonymous: anon,
-                message: message.trim() || null,
-
-                payment_method: paymentMethod,
-                donation_account_id: selectedDonationAccountId,
-            });
-
-            setResult(response.data.data);
-        } catch (err) {
-            const validationErrors = err.response?.data?.errors;
-
-            const firstError = validationErrors
-                ? Object.values(validationErrors).flat()[0]
-                : null;
-
-            alert(
-                firstError ||
-                err.response?.data?.message ||
-                'Transaksi belum berhasil dibuat. Silakan coba kembali.'
-            );
-        } finally {
-            setBusy(false);
-        }
+        return;
     }
 
-    // Upload bukti transfer
-    async function uploadTransferProof(event) {
-        event.preventDefault();
-
-        if (!result || !proofFile) {
-            setProofError('Silakan pilih foto bukti transfer terlebih dahulu.');
-            return;
-        }
-
-        const allowedTypes = ['image/jpeg', 'image/png'];
-
-        if (!allowedTypes.includes(proofFile.type)) {
-            setProofError('Format file harus JPG, JPEG, atau PNG.');
-            return;
-        }
-
-        if (proofFile.size > 2 * 1024 * 1024) {
-            setProofError('Ukuran file maksimal 2 MB.');
-            return;
-        }
-
-        setProofBusy(true);
-        setProofError('');
-        setProofMessage('');
-
-        try {
-            const formData = new FormData();
-            formData.append('proof', proofFile);
-
-            const response = await axios.post(
-                `/api/v1/donations/${encodeURIComponent(result.donation_code)}/proof`,
-                formData
-            );
-
-            setProofMessage(
-                response.data.message || 'Bukti transfer berhasil diunggah.'
-            );
-
-            setProofFile(null);
-        } catch (err) {
-            const validationErrors = err.response?.data?.errors;
-
-            const firstError = validationErrors
-                ? Object.values(validationErrors).flat()[0]
-                : null;
-
-            setProofError(
-                firstError ||
-                err.response?.data?.message ||
-                'Bukti transfer gagal diunggah. Silakan coba kembali.'
-            );
-        } finally {
-            setProofBusy(false);
-        }
+    if (!Number.isInteger(selectedAmount) || selectedAmount < 5000) {
+        alert('Nominal sedekah minimal Rp5.000.');
+        return;
     }
+
+    if (!Number.isInteger(operationalAmount) || operationalAmount < 0) {
+        alert('Nominal dukungan operasional tidak valid.');
+        return;
+    }
+
+    if (!name.trim()) {
+        alert('Silakan isi nama pensedekah.');
+        return;
+    }
+
+    if (paymentMethod !== 'bank_transfer') {
+        alert('Metode pembayaran ini belum tersedia. Silakan pilih Transfer Bank.');
+        return;
+    }
+
+    if (!selectedDonationAccountId) {
+        alert('Silakan pilih rekening bank tujuan transfer.');
+        return;
+    }
+
+    setBusy(true);
+
+    try {
+        // Hanya menampilkan instruksi transfer.
+        // Belum ada data yang disimpan ke database.
+        setResult({
+            donation_code: null,
+            total_amount: total,
+            payment_method: paymentMethod,
+            bank_account: {
+                bank_name: selectedDonationAccount.bank_name,
+                account_number: selectedDonationAccount.account_number,
+                account_holder: selectedDonationAccount.account_holder,
+            },
+        });
+    } finally {
+        setBusy(false);
+    }
+}
+
+   
+async function uploadTransferProof(event) {
+    event.preventDefault();
+
+    if (!result || !proofFile) {
+        setProofError('Silakan pilih foto bukti transfer terlebih dahulu.');
+        return;
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png'];
+
+    if (!allowedTypes.includes(proofFile.type)) {
+        setProofError('Format file harus JPG, JPEG, atau PNG.');
+        return;
+    }
+
+    if (proofFile.size > 2 * 1024 * 1024) {
+        setProofError('Ukuran file maksimal 2 MB.');
+        return;
+    }
+
+    setProofBusy(true);
+    setProofError('');
+    setProofMessage('');
+
+    try {
+        const formData = new FormData();
+
+        formData.append('proof', proofFile);
+        formData.append('campaign_id', campaign.id);
+        formData.append('beneficiary_target_id', targetId || '');
+
+        formData.append('donor[name]', name.trim());
+        formData.append(
+            'donor[email]',
+            contact.includes('@') ? contact.trim() : ''
+        );
+        formData.append(
+            'donor[phone]',
+            contact.includes('@') ? '' : contact.trim()
+        );
+
+        formData.append('donation_amount', selectedAmount);
+        formData.append('operational_support', operationalAmount);
+        formData.append('is_anonymous', anon ? '1' : '0');
+        formData.append('message', message.trim());
+        formData.append('payment_method', paymentMethod);
+        formData.append('donation_account_id', selectedDonationAccountId);
+
+        const response = await axios.post(
+            '/api/v1/donations/proof',
+            formData
+        );
+
+        const data = response.data.data;
+
+        setResult((previous) => ({
+            ...previous,
+            donation_code: data.donation_code,
+            payment_status: data.payment_status,
+        }));
+
+        setProofMessage(
+            response.data.message || 'Bukti transfer berhasil dikirim dan menunggu verifikasi.'
+        );
+
+        setProofFile(null);
+    } catch (err) {
+        const validationErrors = err.response?.data?.errors;
+
+        const firstError = validationErrors
+            ? Object.values(validationErrors).flat()[0]
+            : null;
+
+        setProofError(
+            firstError ||
+            err.response?.data?.message ||
+            'Bukti transfer gagal dikirim. Silakan coba kembali.'
+        );
+    } finally {
+        setProofBusy(false);
+    }
+}
 
     // Tampilan loading
     if (loading) {
@@ -423,13 +417,17 @@ export default function Checkout({
                         <h1>Terima kasih atas sedekah Anda!</h1>
 
                         <p>
-                            Transaksi donasi berhasil dibuat dan menunggu pembayaran.
+                            Silakan transfer sesuai instruksi berikut, kemudian unggah bukti pembayaran.
+                            Data donasi akan dicatat setelah bukti transfer dikirim.
                         </p>
 
                         <div className="success-detail">
-                            <span>Kode donasi</span>
-
-                            <strong>{result.donation_code}</strong>
+                            {result.donation_code && (
+                                <>
+                                    <span>Kode donasi</span>
+                                    <strong>{result.donation_code}</strong>
+                                </>
+                            )}
 
                             <span>Total pembayaran</span>
 
@@ -820,10 +818,16 @@ export default function Checkout({
                                     {paymentMethods.map((method) => (
                                         <button
                                             type="button"
+                                            disabled={method.value !== 'bank_transfer'}
                                             key={method.value}
+                                            
                                             className={`payment-option ${
                                                 paymentMethod === method.value
                                                     ? 'selected'
+                                                    : ''
+                                            } ${
+                                                method.value !== 'bank_transfer'
+                                                    ? 'opacity-50 bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
                                                     : ''
                                             }`}
                                             onClick={() =>

@@ -149,17 +149,31 @@ class DonationController extends Controller
         ], 201);
     }
 
-    public function uploadProof(Request $request, string $code)
+    public function uploadProof(Request $request)
     {
-        // Pastikan pengguna sudah login.
         $user = $request->user();
     
         if (!$user || $user->role?->name !== 'pensedekah') {
             abort(403, 'Anda tidak memiliki akses untuk mengunggah bukti pembayaran.');
         }
     
-        // Validasi file bukti transfer.
         $data = $request->validate([
+            'campaign_id' => 'required|exists:campaigns,id',
+            'beneficiary_target_id' => 'nullable|integer|exists:beneficiary_targets,id',
+    
+            'donor.name' => 'required|string|max:120',
+            'donor.email' => 'nullable|email|max:190',
+            'donor.phone' => 'nullable|string|max:30',
+    
+            'donation_amount' => 'required|integer|min:5000|max:100000000',
+            'operational_support' => 'nullable|integer|min:0|max:10000000',
+    
+            'is_anonymous' => 'required|boolean',
+            'message' => 'nullable|string|max:500',
+    
+            'payment_method' => 'required|in:bank_transfer',
+            'donation_account_id' => 'required|uuid|exists:donation_accounts,id',
+    
             'proof' => 'required|image|mimes:jpg,jpeg,png|max:2048',
         ], [
             'proof.required' => 'Bukti transfer wajib diunggah.',
@@ -168,31 +182,49 @@ class DonationController extends Controller
             'proof.max' => 'Ukuran bukti transfer maksimal 2 MB.',
         ]);
     
+        $campaign = Campaign::whereKey($data['campaign_id'])
+            ->whereIn('status', ['published', 'active'])
+            ->firstOrFail();
+    
+        if (!empty($data['beneficiary_target_id'])) {
+            $targetExists = $campaign->beneficiaryTargets()
+                ->where('beneficiary_targets.id', $data['beneficiary_target_id'])
+                ->where('beneficiary_targets.is_active', true)
+                ->exists();
+    
+            if (!$targetExists) {
+                throw ValidationException::withMessages([
+                    'beneficiary_target_id' =>
+                        'Target penerima tidak tersedia atau tidak terhubung dengan kampanye ini.',
+                ]);
+            }
+        }
+    
         $newPath = null;
-        $oldPath = null;
     
         try {
             $donation = DB::transaction(function () use (
-                $code,
                 $data,
+                $campaign,
                 $user,
-                &$newPath,
-                &$oldPath
+                &$newPath
             ) {
-                // Cari donasi milik pengguna yang sedang login.
-                $donation = Donation::where('donation_code', $code)
-                    ->where('user_id', $user->id)
+                // Pastikan rekening masih aktif.
+                $account = DonationAccount::whereKey(
+                    $data['donation_account_id']
+                )
+                    ->where('is_active', true)
                     ->lockForUpdate()
-                    ->firstOrFail();
+                    ->first();
     
-                // Bukti hanya boleh diunggah selama pembayaran pending.
-                if ($donation->payment_status !== 'pending') {
+                if (!$account) {
                     throw ValidationException::withMessages([
-                        'proof' => 'Bukti transfer hanya dapat diunggah untuk donasi yang masih menunggu pembayaran.',
+                        'donation_account_id' =>
+                            'Rekening yang dipilih sudah tidak tersedia. Silakan pilih rekening lain.',
                     ]);
                 }
     
-                // Simpan bukti di storage lokal yang tidak publik.
+                // Simpan foto bukti transfer secara privat.
                 $newPath = Storage::disk('local')->putFile(
                     'donation-proofs',
                     $data['proof']
@@ -204,39 +236,74 @@ class DonationController extends Controller
                     );
                 }
     
-                // Simpan lokasi bukti sebelumnya.
-                $oldPath = $donation->transfer_proof;
+                // Buat kode donasi unik.
+                $donationCode = 'SB-' . now()->format('Ymd') . '-' .
+                    strtoupper(Str::random(8));
     
-                // Perbarui data donasi dan reset pemeriksaan sebelumnya.
-                $donation->update([
+                $operationalSupport = $data['operational_support'] ?? 0;
+    
+                $totalAmount = $data['donation_amount'] +
+                    $operationalSupport;
+    
+                // Buat data donasi setelah bukti berhasil diterima.
+                $donation = Donation::create([
+                    'donation_code' => $donationCode,
+                    'campaign_id' => $campaign->id,
+                    'beneficiary_target_id' =>
+                        $data['beneficiary_target_id'] ?? null,
+    
+                    'donor_name' => $data['donor']['name'],
+                    'donor_email' => $data['donor']['email'] ?? null,
+                    'donor_phone' => $data['donor']['phone'] ?? null,
+    
+                    'donation_amount' => $data['donation_amount'],
+                    'operational_support' => $operationalSupport,
+    
+                    'is_anonymous' => $data['is_anonymous'],
+                    'message' => $data['message'] ?? null,
+    
+                    'payment_status' => 'pending',
+                    'user_id' => $user->id,
+    
+                    'donation_account_id' => $account->id,
+                    'bank_name' => $account->bank_name,
+                    'bank_account_number' => $account->account_number,
+                    'bank_account_holder' => $account->account_holder,
+    
                     'transfer_proof' => $newPath,
                     'proof_status' => 'pending',
                     'proof_uploaded_at' => now(),
-                    'verified_by' => null,
-                    'verified_at' => null,
-                    'verification_note' => null,
+                ]);
+    
+                // Buat transaksi pembayaran yang terhubung dengan donasi.
+                DB::table('payment_transactions')->insert([
+                    'id' => (string) Str::uuid(),
+                    'donation_id' => $donation->id,
+                    'provider' => 'manual_bank_transfer',
+                    'order_id' => $donationCode,
+                    'gross_amount' => $totalAmount,
+                    'gateway_fee' => 0,
+                    'status' => 'pending',
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
     
                 return $donation;
             });
     
-            // Hapus bukti lama setelah transaksi database berhasil.
-            if ($oldPath && Storage::disk('local')->exists($oldPath)) {
-                Storage::disk('local')->delete($oldPath);
-            }
-    
             return response()->json([
                 'success' => true,
-                'message' => 'Bukti transfer berhasil diunggah. Silakan tunggu verifikasi admin.',
+                'message' => 'Bukti transfer berhasil dikirim. Donasi menunggu verifikasi admin.',
                 'data' => [
                     'donation_code' => $donation->donation_code,
-                    'proof_uploaded_at' => $donation->proof_uploaded_at,
-                    'proof_status' => $donation->proof_status,
                     'payment_status' => $donation->payment_status,
+                    'proof_status' => $donation->proof_status,
+                    'proof_uploaded_at' => $donation->proof_uploaded_at,
                 ],
-            ]);
+            ], 201);
+    
         } catch (\Throwable $e) {
-            // Bersihkan file baru jika proses database gagal.
+            // Hapus file jika penyimpanan transaksi gagal.
             if ($newPath && Storage::disk('local')->exists($newPath)) {
                 Storage::disk('local')->delete($newPath);
             }

@@ -374,7 +374,7 @@ Route::middleware('auth')->group(function () {
             ->name('pensedekah.donations.store');
 
         // Upload bukti transfer (hanya pemilik donasi)
-        Route::post('/api/v1/donations/{code}/proof', [
+        Route::post('/api/v1/donations/proof', [
             \App\Http\Controllers\DonationController::class,
             'uploadProof'
         ])
