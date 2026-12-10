@@ -1,5 +1,4 @@
-
-import React from 'react';
+import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import SuperadminLayout from '../../../Components/SuperadminLayout';
 import {
@@ -44,6 +43,13 @@ export default function AllocationIndex({
     campaigns = [],
     allocation_totals = {},
 }) {
+
+    const [activeTab, setActiveTab] = useState('allocation');
+
+    const activeGroup = summary.find(
+        (group) => group.key === activeTab
+    );
+
     const totals = [
         {
             label: 'Dana Masuk Program',
@@ -104,7 +110,7 @@ export default function AllocationIndex({
     ];
 
     return (
-        <SuperadminLayout activeMenu="allocation">
+        <SuperadminLayout title="Alokasi Dana" activeMenu="allocation">
             <Head title="Alokasi Dana" />
 
             <div className="sf-page">
@@ -145,183 +151,168 @@ export default function AllocationIndex({
                     })}
                 </section>
 
-                {/* Rincian dana setiap kampanye */}
-                <section className="sf-panel sf-allocation-panel">
-                    <div className="sf-panel-heading">
-                        <div>
-                            <h2>
-                                <HandCoins
-                                    size={19}
-                                    style={{
-                                        display: 'inline',
-                                        verticalAlign: 'middle',
-                                        marginRight: 8,
-                                    }}
-                                />
-                                Alokasi Dana Per Program
-                            </h2>
-                            <p>
-                                Rincian dana masuk, anggaran disetujui,
-                                pengeluaran, dan sisa dana setiap program.
-                            </p>
-                        </div>
+                            
+                {/* Navigasi Tab Alokasi Dana */}
+                <div className="sf-tabs">
+                    <button
+                        type="button"
+                        className={`sf-tab ${activeTab === 'allocation' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('allocation')}
+                    >
+                        Alokasi Dana Per Program
+                    </button>
+
+                    <button
+                        type="button"
+                        className={`sf-tab ${activeTab === 'program' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('program')}
+                    >
+                        Dana Program
+                    </button>
+
+                    <button
+                        type="button"
+                        className={`sf-tab ${activeTab === 'operational' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('operational')}
+                    >
+                        Dana Operasional
+                    </button>
+
+                    <button
+                        type="button"
+                        className={`sf-tab ${activeTab === 'sponsor' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('sponsor')}
+                    >
+                        Dana Sponsor
+                    </button>
+                </div>
+
+                {/* Total saldo buku */}
+                <article className="sf-summary-card">
+                    <div className="sf-card-icon dark">
+                        <CircleDollarSign size={22} />
                     </div>
+                    <div className="sf-card-content">
+                        <span>Total Saldo Buku</span>
+                        <strong>{rupiah(total_balance)}</strong>
+                        <small>Gabungan seluruh kelompok dana</small>
+                    </div>
+                </article>
 
-                    <div className="sf-table-wrap">
-                    <table className="sf-table sf-allocation-table">
-                            <thead>
-                                <tr>
-                                    <th>Nama Program</th>
-                                    <th>Kategori</th>
-                                    <th>Akun</th>
-                                    <th>Dana Masuk</th>
-                                    <th>Anggaran Disetujui</th>
-                                    <th>Pengeluaran</th>
-                                    <th>Saldo Dana</th>
-                                    <th>Belum Dialokasikan</th>
-                                    <th>Kekurangan Dana</th>
-                                </tr>
-                            </thead>
+                {/* Tab Alokasi Dana Per Program */}
+                {activeTab === 'allocation' && (
+                    <section className="sf-panel sf-allocation-panel">
+                        <div className="sf-panel-heading">
+                            <div>
+                                <h2>
+                                    <HandCoins
+                                        size={19}
+                                        style={{
+                                            display: 'inline',
+                                            verticalAlign: 'middle',
+                                            marginRight: 8,
+                                        }}
+                                    />
+                                    Alokasi Dana Per Program
+                                </h2>
+                                <p>
+                                    Rincian dana masuk, anggaran disetujui,
+                                    pengeluaran, dan sisa dana setiap program.
+                                </p>
+                            </div>
+                        </div>
 
-                            <tbody>
-                                {campaigns.length > 0 ? (
-                                    campaigns.map((campaign) => (
-                                        <tr key={campaign.id}>
-                                            <td>
-                                                <strong>{campaign.title}</strong>
-                                                <br />
-                                                <small>{campaign.status}</small>
-                                            </td>
-
-                                            <td>
-                                                {campaign.category_name || '-'}
-                                            </td>
-
-                                            <td>
-                                                <strong>
-                                                    {campaign.account_code}
-                                                </strong>
-                                                <br />
-                                                <small>
-                                                    {campaign.account_name}
-                                                </small>
-                                            </td>
-
-                                            <td>
-                                                <strong>
-                                                    {rupiah(campaign.total_donations)}
-                                                </strong>
-                                            </td>
-
-                                            <td>
-                                                {rupiah(campaign.allocated_budget)}
-                                            </td>
-
-                                            <td>
-                                                {rupiah(campaign.total_expenses)}
-                                            </td>
-
-                                            <td>
-                                                <strong>
-                                                    {rupiah(campaign.remaining_balance)}
-                                                </strong>
-                                            </td>
-
-                                            <td>
-                                                <strong>
-                                                    {rupiah(campaign.unallocated_balance)}
-                                                </strong>
-                                            </td>
-
-                                            <td>
-                                                <strong>
-                                                    {rupiah(campaign.funding_shortfall)}
-                                                </strong>
+                        <div className="sf-table-wrap">
+                            <table className="sf-table sf-allocation-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nama Program</th>
+                                        <th>Kategori</th>
+                                        <th>Akun</th>
+                                        <th>Dana Masuk</th>
+                                        <th>Anggaran Disetujui</th>
+                                        <th>Pengeluaran</th>
+                                        <th>Saldo Dana</th>
+                                        <th>Belum Dialokasikan</th>
+                                        <th>Kekurangan Dana</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {campaigns.length > 0 ? (
+                                        campaigns.map((campaign) => (
+                                            <tr key={campaign.id}>
+                                                <td>
+                                                    <strong>{campaign.title}</strong>
+                                                    <br />
+                                                    <small>{campaign.status}</small>
+                                                </td>
+                                                <td>{campaign.category_name || '-'}</td>
+                                                <td>
+                                                    <strong>{campaign.account_code}</strong>
+                                                    <br />
+                                                    <small>{campaign.account_name}</small>
+                                                </td>
+                                                <td>
+                                                    <strong>{rupiah(campaign.total_donations)}</strong>
+                                                </td>
+                                                <td>{rupiah(campaign.allocated_budget)}</td>
+                                                <td>{rupiah(campaign.total_expenses)}</td>
+                                                <td>
+                                                    <strong>{rupiah(campaign.remaining_balance)}</strong>
+                                                </td>
+                                                <td>
+                                                    <strong>{rupiah(campaign.unallocated_balance)}</strong>
+                                                </td>
+                                                <td>
+                                                    <strong>{rupiah(campaign.funding_shortfall)}</strong>
+                                                </td>
+                                            </tr>
+                                        ))
+                                    ) : (
+                                        <tr>
+                                            <td colSpan="9" className="sf-empty">
+                                                Belum ada kampanye yang terhubung
+                                                dengan akun dana program.
                                             </td>
                                         </tr>
-                                    ))
-                                ) : (
-                                    <tr>
-                                        <td colSpan="9" className="sf-empty">
-                                            Belum ada kampanye yang terhubung
-                                            dengan akun dana program.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                {/* Saldo kelompok dana berdasarkan jurnal */}
-                <section className="sf-card-grid">
-                    {summary.map((group) => {
-                        const Icon = icons[group.key] || Wallet;
-
-                        return (
-                            <article
-                                className="sf-summary-card"
-                                key={group.key}
-                            >
-                                <div
-                                    className={`sf-card-icon ${colors[group.key] || 'blue'}`}
-                                >
-                                    <Icon size={22} />
-                                </div>
-
-                                <div className="sf-card-content">
-                                    <span>{group.label}</span>
-                                    <strong>{rupiah(group.balance)}</strong>
-                                    <small>
-                                        Saldo berdasarkan jurnal yang diposting
-                                    </small>
-                                </div>
-                            </article>
-                        );
-                    })}
-
-                    <article className="sf-summary-card">
-                        <div className="sf-card-icon dark">
-                            <CircleDollarSign size={22} />
+                                    )}
+                                </tbody>
+                            </table>
                         </div>
+                    </section>
+                )}
 
-                        <div className="sf-card-content">
-                            <span>Total Saldo Buku</span>
-                            <strong>{rupiah(total_balance)}</strong>
-                            <small>Gabungan seluruh kelompok dana</small>
-                        </div>
-                    </article>
-                </section>
-
-                {/* Rincian akun buku besar */}
-                {summary.map((group) => {
-                    const Icon = icons[group.key] || Wallet;
-
-                    return (
-                        <section className="sf-panel" key={group.key}>
+                {/* Tab Rincian Dana Program, Operasional, dan Sponsor */}
+                {activeTab !== 'allocation' && (
+                    activeGroup ? (
+                        <section className="sf-panel">
                             <div className="sf-panel-heading">
                                 <div>
                                     <h2>
-                                        <Icon
-                                            size={19}
-                                            style={{
-                                                display: 'inline',
-                                                verticalAlign: 'middle',
-                                                marginRight: 8,
-                                            }}
-                                        />
-                                        {group.label}
+                                        {(() => {
+                                            const Icon = icons[activeGroup.key] || Wallet;
+                                            return (
+                                                <Icon
+                                                    size={19}
+                                                    style={{
+                                                        display: 'inline',
+                                                        verticalAlign: 'middle',
+                                                        marginRight: 8,
+                                                    }}
+                                                />
+                                            );
+                                        })()}
+                                        {activeGroup.label}
                                     </h2>
                                     <p>
                                         Rincian akun buku besar kelompok dana ini.
                                     </p>
                                 </div>
-
-                                <strong>{rupiah(group.balance)}</strong>
+                                <strong>{rupiah(activeGroup.balance)}</strong>
                             </div>
 
                             <div className="sf-table-wrap">
-                            <table className="sf-table sf-allocation-table">
+                                <table className="sf-table sf-allocation-table">
                                     <thead>
                                         <tr>
                                             <th>Kode Akun</th>
@@ -330,10 +321,9 @@ export default function AllocationIndex({
                                             <th>Saldo</th>
                                         </tr>
                                     </thead>
-
                                     <tbody>
-                                        {group.accounts?.length > 0 ? (
-                                            group.accounts.map((account) => (
+                                        {activeGroup.accounts?.length > 0 ? (
+                                            activeGroup.accounts.map((account) => (
                                                 <tr key={account.id}>
                                                     <td>
                                                         <strong>{account.code}</strong>
@@ -341,17 +331,14 @@ export default function AllocationIndex({
                                                     <td>{account.name}</td>
                                                     <td>{account.account_type}</td>
                                                     <td>
-                                                        <strong>
-                                                            {rupiah(account.balance)}
-                                                        </strong>
+                                                        <strong>{rupiah(account.balance)}</strong>
                                                     </td>
                                                 </tr>
                                             ))
                                         ) : (
                                             <tr>
                                                 <td colSpan="4" className="sf-empty">
-                                                    Belum ada akun pada kelompok
-                                                    dana ini.
+                                                    Belum ada akun pada kelompok dana ini.
                                                 </td>
                                             </tr>
                                         )}
@@ -359,8 +346,14 @@ export default function AllocationIndex({
                                 </table>
                             </div>
                         </section>
-                    );
-                })}
+                    ) : (
+                        <section className="sf-panel">
+                            <p className="sf-empty">
+                                Data kelompok dana belum tersedia.
+                            </p>
+                        </section>
+                    )
+                )}
 
                 <div className="sf-note">
                     <Info size={18} />
@@ -377,7 +370,7 @@ export default function AllocationIndex({
                         pending, dan ditolak tidak diperhitungkan.
                     </span>
                 </div>
-            </div>
-        </SuperadminLayout>
-    );
-}
+                </div>
+                </SuperadminLayout>
+                );
+                }

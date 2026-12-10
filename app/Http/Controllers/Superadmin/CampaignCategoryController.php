@@ -139,4 +139,5 @@ class CampaignCategoryController extends Controller
 
         return $slug;
     }
+    
 }

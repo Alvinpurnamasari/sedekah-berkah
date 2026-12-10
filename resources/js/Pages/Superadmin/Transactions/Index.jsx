@@ -111,7 +111,7 @@ export default function TransactionIndex({
     ];
 
     return (
-        <SuperadminLayout activeMenu="transactions">
+        <SuperadminLayout title="Manajemen Transaksi"activeMenu="transactions">
             <Head title="Manajemen Transaksi" />
 
             <div className="st-page">

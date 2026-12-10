@@ -364,3 +364,48 @@
         min-width: 170px;
     }
 }
+.sf-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+    margin-bottom: 20px;
+    background: #eaf3ee;
+    border-radius: 12px;
+    overflow-x: auto;
+}
+
+.sf-tab {
+    flex: 1;
+    min-width: 150px;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #526b5e;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.sf-tab.active {
+    background: #176b4b;
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.sf-tab:hover:not(.active) {
+    background: #dcebe2;
+}
+
+@media (max-width: 600px) {
+    .sf-tabs {
+        gap: 5px;
+    }
+
+    .sf-tab {
+        min-width: 135px;
+        padding: 11px 12px;
+        font-size: 12px;
+    }
+}

@@ -129,7 +129,7 @@ export default function ReconciliationIndex({
     ];
 
     return (
-        <SuperadminLayout activeMenu="reconciliation">
+        <SuperadminLayout title="Rekonsiliasi Transaksi"activeMenu="reconciliation">
             <Head title="Rekonsiliasi Transaksi" />
 
             <div className="st-page">

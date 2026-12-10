@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Head, router } from '@inertiajs/react';
 import {
     LayoutDashboard, Users, Megaphone, Wallet,
@@ -32,6 +32,21 @@ const menus = [
 export default function SuperadminLayout({ title, activeMenu, children }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
+    useEffect(() => {
+        const timer = requestAnimationFrame(() => {
+            const activeItem = document.querySelector('.sa-menu-item.active');
+    
+            if (activeItem) {
+                activeItem.scrollIntoView({
+                    behavior: 'auto',
+                    block: 'center',
+                });
+            }
+        });
+    
+        return () => cancelAnimationFrame(timer);
+    }, [activeMenu]);
+    
     function navigate(item) {
         if (item.url) {
             router.visit(item.url);

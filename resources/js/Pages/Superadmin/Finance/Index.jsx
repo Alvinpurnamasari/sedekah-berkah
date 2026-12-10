@@ -1,5 +1,4 @@
-
-import React from 'react';
+import React, { useState } from 'react';
 import { Head } from '@inertiajs/react';
 import SuperadminLayout from '../../../Components/SuperadminLayout';
 import {
@@ -46,8 +45,9 @@ export default function FinanceIndex({
     campaignFinance,
     recentDonations,
     recentExpenses,
+   
 }) {
-    
+    const [activeTab, setActiveTab] = useState('program');
 const cards = [
     {
         label: 'Total Donasi',
@@ -109,7 +109,7 @@ const cards = [
 
 
     return (
-        <SuperadminLayout activeMenu="finance">
+        <SuperadminLayout title="Manajemen Keuangan" activeMenu="finance">
             <Head title="Manajemen Keuangan" />
 
             <div className="sf-page">
@@ -143,7 +143,32 @@ const cards = [
                         );
                     })}
                 </section>
+                <div className="sf-tabs">
+                    <button
+                        type="button"
+                        className={`sf-tab ${activeTab === 'program' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('program')}
+                    >
+                        Ringkasan Program
+                    </button>
 
+                    <button
+                        type="button"
+                        className={`sf-tab ${activeTab === 'donations' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('donations')}
+                    >
+                        Donasi Terbaru
+                    </button>
+
+                    <button
+                        type="button"
+                        className={`sf-tab ${activeTab === 'expenses' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('expenses')}
+                    >
+                        Pengeluaran Terbaru
+                    </button>
+                </div>
+                {activeTab === 'program' && (
                 <section className="sf-panel">
                     <div className="sf-panel-heading">
                         <div>
@@ -190,7 +215,9 @@ const cards = [
                         </table>
                     </div>
                 </section>
+                )}
 
+            {activeTab === 'donations' && (
                 <section className="sf-panel">
                     <div className="sf-panel-heading">
                         <div>
@@ -252,7 +279,8 @@ const cards = [
                         </table>
                     </div>
                 </section>
-
+                )}
+                {activeTab === 'expenses' && (
                 <section className="sf-panel">
                     <div className="sf-panel-heading">
                         <div>
@@ -300,7 +328,9 @@ const cards = [
                             </tbody>
                         </table>
                     </div>
-                </section>             
+                </section>  
+                )}
+                           
                 <div className="sf-note">
                     <ArrowUpRight size={17} />
                     <span>

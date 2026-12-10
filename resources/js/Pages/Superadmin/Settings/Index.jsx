@@ -134,7 +134,7 @@ export default function SettingsIndex({
     }
 
     return (
-        <SuperadminLayout activeMenu="settings">
+        <SuperadminLayout title="Pengaturan Sistem" activeMenu="settings">
             <Head title="Pengaturan Sistem" />
 
             <div className="ss-page">

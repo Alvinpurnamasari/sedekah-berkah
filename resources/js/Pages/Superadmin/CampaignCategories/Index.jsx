@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Head, router } from '@inertiajs/react';
 import SuperadminLayout from '../../../Components/SuperadminLayout';
 import {
@@ -12,10 +12,23 @@ import {
     FolderOpen,
 } from 'lucide-react';
 
-export default function CampaignCategoriesIndex({ categories }) {
+export default function CampaignCategoriesIndex({ categories, flash }) {
     const [showForm, setShowForm] = useState(false);
     const [editingCategory, setEditingCategory] = useState(null);
     const [name, setName] = useState('');
+    const [deletingCategory, setDeletingCategory] = useState(null);
+    
+    const [showFlash, setShowFlash] = useState(true);
+
+    useEffect(() => {
+        setShowFlash(true);
+
+        const timer = setTimeout(() => {
+            setShowFlash(false);
+        }, 4000);
+
+        return () => clearTimeout(timer);
+    }, [flash?.error, flash?.success]);
 
     const categoryList = categories?.data || [];
 
@@ -65,14 +78,17 @@ export default function CampaignCategoriesIndex({ categories }) {
     }
 
     function deleteCategory(category) {
-        const confirmed = window.confirm(
-            `Yakin ingin menghapus kategori "${category.name}"?`
-        );
-
-        if (!confirmed) return;
-
+        setDeletingCategory(category);
+    }
+    
+    function confirmDeleteCategory() {
+        if (!deletingCategory) return;
+    
         router.delete(
-            `/superadmin/kategori-program/${category.id}`
+            `/superadmin/kategori-program/${deletingCategory.id}`,
+            {
+                onSuccess: () => setDeletingCategory(null),
+            }
         );
     }
 
@@ -83,7 +99,53 @@ export default function CampaignCategoriesIndex({ categories }) {
         >
             <Head title="Manajemen Kategori Program - Sedekah Berkah" />
 
-            <div style={{ padding: 24 }}>
+            
+<div style={{ padding: 24 }}>
+    {showFlash && flash?.error && (
+        <div
+            style={{
+                padding: '14px 18px',
+                marginBottom: 20,
+                borderRadius: 10,
+                background: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+            }}
+        >
+            <span style={{ fontSize: 20 }}>⚠️</span>
+
+            <div style={{ flex: 1 }}>
+                <strong>Kategori tidak dapat dihapus</strong>
+                <p style={{ margin: '5px 0 0', fontSize: 14 }}>
+                    {flash.error}
+                </p>
+            </div>
+
+        </div>
+    )}
+
+    {showFlash && flash?.success && (
+        <div
+            style={{
+                padding: '14px 18px',
+                marginBottom: 20,
+                borderRadius: 10,
+                background: '#f0fdf4',
+                border: '1px solid #bbf7d0',
+                color: '#166534',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+            }}
+        >
+            <strong style={{ flex: 1 }}>{flash.success}</strong>
+
+        </div>
+    )}
+
                 <div
                     style={{
                         display: 'flex',
@@ -352,31 +414,140 @@ export default function CampaignCategoriesIndex({ categories }) {
                                 borderTop: '1px solid #e2e8f0',
                             }}
                         >
-                            {categories.links.map((link, index) => (
-                                <button
-                                    key={index}
-                                    type="button"
-                                    disabled={!link.url || link.active}
-                                    onClick={() => router.visit(link.url)}
-                                    dangerouslySetInnerHTML={{
-                                        __html: link.label,
-                                    }}
-                                    style={{
-                                        padding: '7px 11px',
-                                        border: '1px solid #e2e8f0',
-                                        borderRadius: 6,
-                                        background: link.active ? '#176b43' : '#fff',
-                                        color: link.active ? '#fff' : '#334155',
-                                        cursor: link.url ? 'pointer' : 'default',
-                                    }}
-                                />
-                            ))}
+                            {categories.links.map((link, index) => {
+                                const isPrevious = link.label.includes('previous');
+                                const isNext = link.label.includes('next');
+
+                                return (
+                                    <button
+                                        key={index}
+                                        type="button"
+                                        disabled={!link.url || link.active}
+                                        onClick={() => router.visit(link.url)}
+                                        aria-label={
+                                            isPrevious ? 'Halaman sebelumnya' :
+                                            isNext ? 'Halaman berikutnya' :
+                                            `Halaman ${link.label}`
+                                        }
+                                        title={
+                                            isPrevious ? 'Sebelumnya' :
+                                            isNext ? 'Berikutnya' :
+                                            `Halaman ${link.label}`
+                                        }
+                                        style={{
+                                            padding: '7px 13px',
+                                            border: '1px solid #e2e8f0',
+                                            borderRadius: 6,
+                                            background: link.active ? '#176b43' : '#fff',
+                                            color: link.active ? '#fff' : '#334155',
+                                            cursor: link.url ? 'pointer' : 'default',
+                                            fontSize: 18,
+                                        }}
+                                    >
+                                        {isPrevious ? '‹' : isNext ? '›' : (
+                                            <span dangerouslySetInnerHTML={{ __html: link.label }} />
+                                        )}
+                                    </button>
+                                );
+                            })}
                         </div>
                     )}
                 </div>
             </div>
+            {deletingCategory && (
+                <div
+                    style={{
+                        position: 'fixed',
+                        inset: 0,
+                        background: 'rgba(15, 23, 42, 0.45)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: 20,
+                        zIndex: 9999,
+                    }}
+                >
+                    <div
+                        style={{
+                            background: '#fff',
+                            width: '100%',
+                            maxWidth: 430,
+                            borderRadius: 16,
+                            padding: 28,
+                            boxShadow: '0 20px 50px rgba(0,0,0,0.15)',
+                        }}
+                    >
+                        <div
+                            style={{
+                                width: 48,
+                                height: 48,
+                                borderRadius: '50%',
+                                background: '#fef2f2',
+                                color: '#dc2626',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: 25,
+                                marginBottom: 18,
+                            }}
+                        >
+                            ⚠
+                        </div>
+
+                        <h3 style={{ margin: '0 0 10px', color: '#1f2937' }}>
+                            Hapus Kategori?
+                        </h3>
+
+                        <p style={{ color: '#64748b', lineHeight: 1.7 }}>
+                            Apakah kamu yakin ingin menghapus kategori
+                            <strong> "{deletingCategory.name}"</strong>?
+                            Tindakan ini tidak dapat dibatalkan.
+                        </p>
+
+                        <div
+                            style={{
+                                display: 'flex',
+                                justifyContent: 'flex-end',
+                                gap: 10,
+                                marginTop: 24,
+                            }}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setDeletingCategory(null)}
+                                style={{
+                                    padding: '10px 18px',
+                                    border: '1px solid #d1d5db',
+                                    borderRadius: 8,
+                                    background: '#fff',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                Batal
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={confirmDeleteCategory}
+                                style={{
+                                    padding: '10px 18px',
+                                    border: 'none',
+                                    borderRadius: 8,
+                                    background: '#dc2626',
+                                    color: '#fff',
+                                    fontWeight: 600,
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                Ya, Hapus
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </SuperadminLayout>
     );
+    
 }
 
 const thStyle = {

@@ -161,7 +161,7 @@ export default function Index({ logs, actions, filters }) {
     };
 
     return (
-        <SuperadminLayout>
+        <SuperadminLayout title="Audit Log" activeMenu="audit">
             <Head title="Audit Log" />
 
             <div className="sa-audit-page">
