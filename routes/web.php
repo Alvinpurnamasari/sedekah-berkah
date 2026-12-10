@@ -294,15 +294,20 @@ Route::get('/program/{slug}', [CampaignController::class, 'show'])
 
     Route::get('/checkout/{slug}', function ($slug) {
         $donationAccounts = DB::table('donation_accounts')
-            ->where('is_active', true)
-            ->orderBy('bank_name')
-            ->get([
-                'id',
-                'bank_name',
-                'account_number',
-                'account_holder',
-                'description',
-            ]);
+        ->where('is_active', true)
+        ->orderBy('payment_method')
+        ->orderBy('provider_name')
+        ->orderBy('bank_name')
+        ->get([
+            'id',
+            'payment_method',
+            'provider_name',
+            'bank_name',
+            'account_number',
+            'account_holder',
+            'description',
+            'qr_image',
+        ]);
     
         return Inertia::render('Public/Checkout', [
             'slug' => $slug,

@@ -12,11 +12,14 @@ class DonationAccount extends Model
     protected $table = 'donation_accounts';
 
     protected $fillable = [
+        'payment_method',
+        'provider_name',
         'bank_name',
         'account_number',
         'account_holder',
         'description',
         'logo',
+        'qr_image',
         'is_active',
     ];
 

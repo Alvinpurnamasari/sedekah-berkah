@@ -81,10 +81,16 @@ export default function Checkout({
     const [copiedAccountId, setCopiedAccountId] = useState(null);
 
     // Rekening yang dipilih
-    const selectedDonationAccount = donationAccounts.find(
-        (account) =>
-            String(account.id) === String(selectedDonationAccountId)
-    );
+    // Tujuan pembayaran berdasarkan metode yang dipilih
+const filteredDonationAccounts = donationAccounts.filter(
+    (account) => account.payment_method === paymentMethod
+);
+
+// Tujuan pembayaran yang dipilih
+const selectedDonationAccount = filteredDonationAccounts.find(
+    (account) =>
+        String(account.id) === String(selectedDonationAccountId)
+);
 
     // Mengambil data kampanye
     useEffect(() => {
@@ -203,13 +209,10 @@ export default function Checkout({
     }
 
     // Memilih metode pembayaran
-    function handlePaymentMethodChange(method) {
-        setPaymentMethod(method);
-
-        if (method !== 'bank_transfer') {
-            setSelectedDonationAccountId('');
-        }
-    }
+   function handlePaymentMethodChange(method) {
+    setPaymentMethod(method);
+    setSelectedDonationAccountId('');
+}
 
     // Membuat transaksi donasi
 // Menampilkan instruksi transfer tanpa membuat transaksi di database
@@ -815,46 +818,29 @@ async function uploadTransferProof(event) {
                                 </h2>
 
                                 <div className="payment-options">
-                                    {paymentMethods.map((method) => (
-                                        <button
-                                            type="button"
-                                            disabled={method.value !== 'bank_transfer'}
-                                            key={method.value}
-                                            
-                                            className={`payment-option ${
-                                                paymentMethod === method.value
-                                                    ? 'selected'
-                                                    : ''
-                                            } ${
-                                                method.value !== 'bank_transfer'
-                                                    ? 'opacity-50 bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'
-                                                    : ''
-                                            }`}
-                                            onClick={() =>
-                                                handlePaymentMethodChange(
-                                                    method.value
-                                                )
-                                            }
-                                        >
-                                            <span className="payment-symbol">
-                                                {method.symbol}
-                                            </span>
+                                {paymentMethods.map((method) => (
+                                    <button
+                                        type="button"
+                                        key={method.value}
+                                        className={`payment-option ${
+                                            paymentMethod === method.value ? 'selected' : ''
+                                        }`}
+                                        onClick={() => handlePaymentMethodChange(method.value)}
+                                    >
+                                        <span className="payment-symbol">
+                                            {method.symbol}
+                                        </span>
 
-                                            <span>
-                                                <strong>{method.title}</strong>
+                                        <span>
+                                            <strong>{method.title}</strong>
+                                            <small>{method.description}</small>
+                                        </span>
 
-                                                <small>
-                                                    {method.description}
-                                                </small>
-                                            </span>
-
-                                            <span className="payment-radio">
-                                                {paymentMethod === method.value
-                                                    ? '●'
-                                                    : '○'}
-                                            </span>
-                                        </button>
-                                    ))}
+                                        <span className="payment-radio">
+                                            {paymentMethod === method.value && '●'}
+                                        </span>
+                                    </button>
+                                ))}
                                 </div>
 
                                 {/* PILIH REKENING BANK */}
@@ -867,9 +853,9 @@ async function uploadTransferProof(event) {
                                             untuk tujuan transfer donasi.
                                         </p>
 
-                                        {donationAccounts.length > 0 ? (
+                                        {filteredDonationAccounts.length > 0 ? (
                                             <div className="donation-account-list">
-                                                {donationAccounts.map((account) => {
+                                                {filteredDonationAccounts.map((account) => {
                                                     const isSelected =
                                                         String(selectedDonationAccountId) ===
                                                         String(account.id);
