@@ -31,8 +31,8 @@ const paymentLabels = {
 
 const proofLabels = {
     pending: 'Menunggu Verifikasi',
-    approved: 'Bukti Transfer Diterima',
-    rejected: 'Bukti Transfer Ditolak',
+    approved: 'Bukti pembayaran Diterima',
+    rejected: 'Bukti pembayaran Ditolak',
 };
 const formatProvider = (provider) => {
     const labels = {
@@ -140,7 +140,7 @@ export default function Show({ donation }) {
             event.preventDefault();
         
             if (!proofFile) {
-                setUploadError('Silakan pilih gambar bukti transfer terlebih dahulu.');
+                setUploadError('Silakan pilih gambar bukti pembayaran terlebih dahulu.');
                 return;
             }
         
@@ -171,7 +171,7 @@ export default function Show({ donation }) {
                 setProofFile(null);
         
                 setUploadSuccess(
-                    result.message || 'Bukti transfer berhasil diunggah.'
+                    result.message || 'Bukti pembayaran berhasil diunggah.'
                 );
             } catch (error) {
                 const result = error.response?.data;
@@ -179,7 +179,7 @@ export default function Show({ donation }) {
                 setUploadError(
                     result?.errors?.proof?.[0] ||
                     result?.message ||
-                    'Gagal mengunggah bukti transfer.'
+                    'Gagal mengunggah bukti pembayaran.'
                 );
             } finally {
                 setUploading(false);
@@ -396,11 +396,11 @@ export default function Show({ donation }) {
                         color: '#176b45',
                         margin: '0 0 12px',
                     }}>
-                        Verifikasi Bukti Transfer
+                        Verifikasi Bukti pembayaran
                     </h3>
 
                     <DetailRow
-                        label="Status Bukti Transfer"
+                        label="Status Bukti Tpembayaran"
                         value={
                             proofStatus
                                 ? (
@@ -409,7 +409,7 @@ export default function Show({ donation }) {
                                         type="proof"
                                     />
                                 )
-                                : 'Belum ada bukti transfer'
+                                : 'Belum ada bukti pembayaran'
                         }
                     />
 
@@ -429,7 +429,7 @@ export default function Show({ donation }) {
                             fontSize: 14,
                             fontWeight: 600,
                         }}>
-                            Bukti Transfer
+                            Bukti pembayaran
                         </p>
 
                         {proofUrl ? (
@@ -444,7 +444,7 @@ export default function Show({ donation }) {
                             >
                                 <img
                                     src={proofUrl}
-                                    alt="Bukti transfer donasi"
+                                    alt="Bukti pembayaran donasi"
                                     style={{
                                         display: 'block',
                                         maxWidth: '100%',
@@ -473,7 +473,7 @@ export default function Show({ donation }) {
                                     fontSize: 14,
                                     margin: '0 0 16px',
                                 }}>
-                                    Belum ada bukti transfer yang diunggah.
+                                    Belum ada bukti pembayaran yang diunggah.
                                 </p>
 
                                 {donation.payment_status === 'pending' && (
@@ -490,7 +490,7 @@ export default function Show({ donation }) {
                                                 fontWeight: 600,
                                                 marginBottom: 10,
                                             }}>
-                                                Pilih Bukti Transfer
+                                                Pilih Bukti pembayaran
                                             </label>
 
                                             <input

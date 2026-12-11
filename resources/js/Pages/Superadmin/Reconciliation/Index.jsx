@@ -236,7 +236,7 @@ export default function ReconciliationIndex({
                                     <th>Total Donasi</th>
                                     <th>Nominal Transaksi</th>
                                     <th>Metode Pembayaran</th>
-                                    <th>Status Bukti Transfer</th>
+                                    <th>Status Bukti pembayaran</th>
                                     <th>Status Donasi</th>
                                     <th>Status Transaksi</th>
                                     <th>Status Provider</th>

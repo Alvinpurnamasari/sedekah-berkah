@@ -44,6 +44,16 @@ const proofStatusLabels = {
     approved: 'Disetujui',
     rejected: 'Ditolak',
 };
+const paymentMethodLabels = {
+    bank_transfer: 'Transfer Bank',
+    qris: 'QRIS',
+    ewallet: 'E-Wallet',
+};
+const providerLabels = {
+    manual_bank_transfer: 'Transfer Bank Manual',
+    manual_qris: 'QRIS Manual',
+    manual_ewallet: 'E-Wallet Manual',
+};
 const statusIcons = {
     paid: CheckCircle,
     pending: Clock,
@@ -64,6 +74,33 @@ export default function TransactionShow({
         ? Number(payment.gross_amount)
         : null;
 
+    const paymentMethod =
+        transaction.donation_payment_method || 'bank_transfer';
+    
+    const paymentMethodLabel =
+        paymentMethodLabels[paymentMethod] || paymentMethod;
+    
+        const paymentProvider =
+        transaction.payment_provider_name ||
+        transaction.payment_description ||
+        transaction.payment_bank_name ||
+        transaction.bank_name ||
+        '-';
+    
+    const paymentAccountNumber =
+        transaction.payment_account_number ||
+        transaction.bank_account_number ||
+        '-';
+    
+    const paymentAccountHolder =
+        transaction.payment_account_holder ||
+        transaction.bank_account_holder ||
+        '-';
+    
+    const paymentDescription =
+        transaction.payment_description || '-';
+    
+    const paymentQrImage = transaction.payment_qr_image;
     const amountMatches = gatewayAmount !== null
         && total === gatewayAmount;
 
@@ -215,7 +252,7 @@ export default function TransactionShow({
                                         verticalAlign: 'middle',
                                     }}
                                 />
-                                Bukti Transfer
+                                Bukti Pembayaran
                             </h2>
                             <p>
                                 Bukti pembayaran yang diunggah oleh donatur.
@@ -228,20 +265,58 @@ export default function TransactionShow({
                     </div>
 
                     <div className="st-detail-list">
-                        <div>
-                            <span>Bank tujuan</span>
-                            <strong>{transaction.bank_name || '-'}</strong>
+                    <div>
+                        <span>Metode pembayaran</span>
+                            <strong>{paymentMethodLabel}</strong>
                         </div>
 
                         <div>
-                            <span>Nomor rekening</span>
-                            <strong>{transaction.bank_account_number || '-'}</strong>
+                            <span>Tujuan pembayaran</span>
+                            <strong>{paymentProvider}</strong>
                         </div>
 
-                        <div>
-                            <span>Nama pemilik rekening</span>
-                            <strong>{transaction.bank_account_holder || '-'}</strong>
-                        </div>
+                        {paymentMethod !== 'qris' && (
+                            <>
+                                <div>
+                                    <span>
+                                        {paymentMethod === 'ewallet'
+                                            ? 'Nomor akun'
+                                            : 'Nomor rekening'}
+                                    </span>
+                                    <strong>{paymentAccountNumber}</strong>
+                                </div>
+
+                                <div>
+                                    <span>Nama pemilik akun</span>
+                                    <strong>{paymentAccountHolder}</strong>
+                                </div>
+                            </>
+                        )}
+
+                        {paymentDescription !== '-' && (
+                            <div>
+                                <span>Keterangan tujuan pembayaran</span>
+                                <strong>{paymentDescription}</strong>
+                            </div>
+                        )}
+
+                        {paymentMethod === 'qris' && paymentQrImage && (
+                            <div>
+                                <span>QRIS tujuan pembayaran</span>
+                                <img
+                                    src={`/storage/${paymentQrImage}`}
+                                    alt="QRIS tujuan pembayaran"
+                                    style={{
+                                        display: 'block',
+                                        width: '220px',
+                                        maxWidth: '100%',
+                                        marginTop: 10,
+                                        borderRadius: 10,
+                                        border: '1px solid #e5e7eb',
+                                    }}
+                                />
+                            </div>
+                        )}
 
                         <div>
                             <span>Waktu unggah bukti</span>
@@ -270,7 +345,7 @@ export default function TransactionShow({
                         {transaction.transfer_proof ? (
                             <div>
                                 <p style={{ marginBottom: 12, fontWeight: 600 }}>
-                                    Gambar bukti transfer
+                                    Gambar bukti pembayaran
                                 </p>
 
                                 <a
@@ -280,7 +355,7 @@ export default function TransactionShow({
                                 >
                                     <img
                                         src={`/superadmin/transaksi/${transaction.id}/bukti`}
-                                        alt="Bukti transfer donatur"
+                                        alt="Bukti pembayaran donatur"
                                         style={{
                                             display: 'block',
                                             width: '100%',
@@ -300,7 +375,7 @@ export default function TransactionShow({
                             </div>
                         ) : (
                             <div className="st-empty">
-                                Donatur belum mengunggah bukti transfer.
+                                Donatur belum mengunggah bukti pembayaran.
                             </div>
                         )}
                     </div>
@@ -317,9 +392,9 @@ export default function TransactionShow({
                     >
                         <button
                             type="button"
-                            onClick={() => {
+                            onClick={() => {'Apakah Anda yakin ingin menyetujui bukti pembayaran ini? Transaksi akan ditandai berhasil dan jurnal keuangan akan dibuat.'
                                 const confirmed = window.confirm(
-                                    'Apakah Anda yakin ingin menyetujui bukti transfer ini? Transaksi akan ditandai berhasil dan jurnal keuangan akan dibuat.'
+                                    
                                 );
 
                                 if (confirmed) {
@@ -358,7 +433,7 @@ export default function TransactionShow({
                             type="button"
                             onClick={() => {
                                 const reason = window.prompt(
-                                    'Masukkan alasan penolakan bukti transfer:'
+                                    'Masukkan alasan penolakan bukti pembayaran:'
                                 );
 
                                 if (reason === null) return;
@@ -424,7 +499,11 @@ export default function TransactionShow({
                     <div className="st-detail-list">
                         <div>
                             <span>Penyedia pembayaran</span>
-                            <strong>{payment?.provider || 'Belum tersedia'}</strong>
+                            <strong>
+                            {providerLabels[payment?.provider] ||
+                                payment?.provider ||
+                                'Belum tersedia'}
+                            </strong>
                         </div>
 
                         <div>
@@ -439,7 +518,7 @@ export default function TransactionShow({
 
                         <div>
                             <span>Metode pembayaran</span>
-                            <strong>{payment?.payment_method || '-'}</strong>
+                            <strong>{paymentMethodLabel}</strong>
                         </div>
 
                         <div>

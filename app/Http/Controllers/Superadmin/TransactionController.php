@@ -232,7 +232,7 @@ class TransactionController extends Controller
         abort_unless(
             $disk->exists($donation->transfer_proof),
             404,
-            'File bukti transfer tidak ditemukan.'
+            'File bukti pembayaran tidak ditemukan.'
         );
     
         $path = $disk->path($donation->transfer_proof);
@@ -279,7 +279,7 @@ public function approveProof(
             $donation->proof_status !== 'pending'
         ) {
             throw ValidationException::withMessages([
-                'proof' => 'Donasi ini tidak sedang menunggu verifikasi bukti transfer.',
+                'proof' => 'Donasi ini tidak sedang menunggu verifikasi bukti pembayaran.',
             ]);
         }
 
@@ -288,7 +288,7 @@ public function approveProof(
             !Storage::disk('local')->exists($donation->transfer_proof)
         ) {
             throw ValidationException::withMessages([
-                'proof' => 'File bukti transfer tidak ditemukan.',
+                'proof' => 'File bukti pembayaran tidak ditemukan.',
             ]);
         }
 
@@ -484,7 +484,7 @@ public function approveProof(
 
     return redirect()
         ->route('superadmin.transactions.show', $id)
-        ->with('success', 'Bukti transfer berhasil diverifikasi dan jurnal berhasil diposting.');
+        ->with('success', 'Bukti pembayaran berhasil diverifikasi dan jurnal berhasil diposting.');
 }
 
 /**
@@ -514,7 +514,7 @@ public function rejectProof(Request $request, string $id)
             $donation->proof_status !== 'pending'
         ) {
             throw ValidationException::withMessages([
-                'proof' => 'Bukti transfer ini tidak sedang menunggu pemeriksaan.',
+                'proof' => 'Bukti pembayaran ini tidak sedang menunggu pemeriksaan.',
             ]);
         }
 
@@ -523,7 +523,7 @@ public function rejectProof(Request $request, string $id)
             !Storage::disk('local')->exists($donation->transfer_proof)
         ) {
             throw ValidationException::withMessages([
-                'proof' => 'File bukti transfer tidak ditemukan.',
+                'proof' => 'File bukti pembayaran tidak ditemukan.',
             ]);
         }
 
@@ -574,6 +574,6 @@ public function rejectProof(Request $request, string $id)
 
     return redirect()
         ->route('superadmin.transactions.show', $id)
-        ->with('success', 'Bukti transfer berhasil ditolak.');
+        ->with('success', 'Bukti pembayaran berhasil ditolak.');
 }
 }

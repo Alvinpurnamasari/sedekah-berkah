@@ -247,16 +247,16 @@ private function applyPendingCondition($query): void
                     $reconciliationNote = 'Data transaksi pembayaran belum tersedia.';
                 } elseif ($isManual && $item->transfer_proof === null) {
                     $reconciliationStatus = 'incomplete';
-                    $reconciliationNote = 'Donatur belum mengunggah bukti transfer.';
+                    $reconciliationNote = 'Donatur belum mengunggah bukti pembayaran.';
                 } elseif ($isPending) {
                     $reconciliationStatus = 'pending';
                     $reconciliationNote = 'Transaksi masih menunggu pembayaran atau verifikasi.';
                 } elseif ($isManual && $item->proof_status === 'rejected') {
                     $reconciliationStatus = 'review';
-                    $reconciliationNote = 'Bukti transfer ditolak dan perlu ditindaklanjuti.';
+                    $reconciliationNote = 'Bukti pembayaran ditolak dan perlu ditindaklanjuti.';
                 } elseif ($isManual && $item->proof_status !== 'approved') {
                     $reconciliationStatus = 'review';
-                    $reconciliationNote = 'Bukti transfer belum disetujui Superadmin.';
+                    $reconciliationNote = 'Bukti pembayaran belum disetujui Superadmin.';
                 } elseif (!$amountMatches) {
                     $reconciliationStatus = 'review';
                     $reconciliationNote = 'Nominal donasi dan transaksi pembayaran berbeda.';

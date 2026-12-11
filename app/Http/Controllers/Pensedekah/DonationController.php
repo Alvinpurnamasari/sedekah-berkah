@@ -129,7 +129,7 @@ public function proof(Request $request, string $code)
     abort_if(
         !$donation->transfer_proof,
         404,
-        'Bukti transfer belum tersedia.'
+        'Bukti pembayaran belum tersedia.'
     );
 
     $disk = Storage::disk('local');
@@ -137,7 +137,7 @@ public function proof(Request $request, string $code)
     abort_unless(
         $disk->exists($donation->transfer_proof),
         404,
-        'File bukti transfer tidak ditemukan.'
+        'File bukti pembayaran tidak ditemukan.'
     );
 
     $path = $disk->path($donation->transfer_proof);

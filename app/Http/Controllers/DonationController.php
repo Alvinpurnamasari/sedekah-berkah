@@ -72,7 +72,12 @@ class DonationController extends Controller
                         'Rekening yang dipilih sudah tidak tersedia. Silakan pilih rekening lain.',
                 ]);
             }
-
+            if ($account->payment_method !== $data['payment_method']) {
+                throw ValidationException::withMessages([
+                    'donation_account_id' =>
+                        'Metode pembayaran tidak sesuai dengan tujuan pembayaran yang dipilih.',
+                ]);
+            }
             // Buat kode donasi unik.
             $donationCode = 'SB-' . now()->format('Ymd') . '-' .
                 strtoupper(Str::random(8));
@@ -113,7 +118,7 @@ class DonationController extends Controller
             DB::table('payment_transactions')->insert([
                 'id' => (string) Str::uuid(),
                 'donation_id' => $donation->id,
-                'provider' => 'manual_bank_transfer',
+                'provider' => 'manual_' . $data['payment_method'],
                 'order_id' => $donationCode,
                 'gross_amount' => $totalAmount,
                 'gateway_fee' => 0,
@@ -136,7 +141,7 @@ class DonationController extends Controller
                     $donation->operational_support,
 
                 'payment_status' => 'pending',
-                'payment_method' => 'bank_transfer',
+                'payment_method' => $data['payment_method'],
 
                 'bank_account' => [
                     'bank_name' => $donation->bank_name,
@@ -176,10 +181,10 @@ class DonationController extends Controller
     
             'proof' => 'required|image|mimes:jpg,jpeg,png|max:2048',
         ], [
-            'proof.required' => 'Bukti transfer wajib diunggah.',
+            'proof.required' => 'Bukti pembayaran wajib diunggah.',
             'proof.image' => 'File harus berupa gambar.',
-            'proof.mimes' => 'Format bukti transfer harus JPG, JPEG, atau PNG.',
-            'proof.max' => 'Ukuran bukti transfer maksimal 2 MB.',
+            'proof.mimes' => 'Format bukti pembayaran harus JPG, JPEG, atau PNG.',
+            'proof.max' => 'Ukuran bukti Pembayaran maksimal 2 MB.',
         ]);
     
         $campaign = Campaign::whereKey($data['campaign_id'])
@@ -223,7 +228,12 @@ class DonationController extends Controller
                             'Rekening yang dipilih sudah tidak tersedia. Silakan pilih rekening lain.',
                     ]);
                 }
-    
+                if ($account->payment_method !== $data['payment_method']) {
+                    throw ValidationException::withMessages([
+                        'donation_account_id' =>
+                            'Metode pembayaran tidak sesuai dengan tujuan pembayaran yang dipilih.',
+                    ]);
+                }
                 // Simpan foto bukti transfer secara privat.
                 $newPath = Storage::disk('local')->putFile(
                     'donation-proofs',
@@ -232,7 +242,7 @@ class DonationController extends Controller
     
                 if (!$newPath) {
                     throw new \RuntimeException(
-                        'Gagal menyimpan bukti transfer.'
+                        'Gagal menyimpan bukti pembayaran.'
                     );
                 }
     
@@ -279,7 +289,7 @@ class DonationController extends Controller
                 DB::table('payment_transactions')->insert([
                     'id' => (string) Str::uuid(),
                     'donation_id' => $donation->id,
-                    'provider' => 'manual_bank_transfer',
+                    'provider' => 'manual_' . $data['payment_method'],
                     'order_id' => $donationCode,
                     'gross_amount' => $totalAmount,
                     'gateway_fee' => 0,
@@ -293,7 +303,7 @@ class DonationController extends Controller
     
             return response()->json([
                 'success' => true,
-                'message' => 'Bukti transfer berhasil dikirim. Donasi menunggu verifikasi admin.',
+                'message' => 'Bukti pembayaran berhasil dikirim. Donasi menunggu verifikasi admin.',
                 'data' => [
                     'donation_code' => $donation->donation_code,
                     'payment_status' => $donation->payment_status,

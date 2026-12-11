@@ -751,3 +751,293 @@
         font-size: 18px;
     }
 }
+
+/* ==========================================
+   HALAMAN KONFIRMASI PEMBAYARAN
+========================================== */
+
+.checkout-success {
+    width: 100%;
+    max-width: 620px;
+    margin: 36px auto;
+    padding: 36px;
+    box-sizing: border-box;
+    border: 1px solid #eeeae0;
+    border-radius: 24px;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 12px 35px rgba(34, 52, 39, .06);
+}
+
+.checkout-success h1 {
+    margin: 0 0 10px;
+    color: #20372b;
+    font-size: 23px;
+    line-height: 1.4;
+}
+
+.checkout-success > p {
+    margin: 0 auto;
+    max-width: 440px;
+    color: #718078;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.success-icon {
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 18px;
+    font-size: 27px;
+}
+
+.success-detail {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 12px 16px;
+    margin-top: 25px;
+    padding: 22px;
+    border: 1px solid #eeeade;
+    border-radius: 16px;
+    background: #faf9f3;
+    text-align: left;
+}
+
+.success-detail span {
+    font-size: 13px;
+}
+
+.success-detail strong {
+    color: #253c30;
+    font-size: 14px;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.success-detail .success-total {
+    color: #176d48;
+    font-size: 23px;
+}
+
+/* Informasi rekening dan QRIS */
+
+.selected-account-detail {
+    margin-top: 18px;
+    padding: 22px;
+    border: 1px solid #dce9df;
+    border-radius: 16px;
+    background: #f3f9f4;
+    text-align: left;
+}
+
+.selected-account-detail > strong {
+    display: block;
+    color: #526b5c;
+    font-size: 13px;
+    text-align: center;
+}
+
+.selected-account-detail h3 {
+    margin: 14px 0;
+    color: #176d48;
+    font-size: 19px;
+    text-align: center;
+}
+
+.selected-account-detail img {
+    display: block;
+    width: 100% !important;
+    max-width: 250px !important;
+    max-height: 250px;
+    height: auto !important;
+    margin: 18px auto !important;
+    padding: 10px;
+    box-sizing: border-box;
+    border: 1px solid #e8e8e8;
+    border-radius: 12px;
+    background: #fff;
+    object-fit: contain;
+}
+
+.selected-account-detail p {
+    margin: 8px 0;
+    color: #68796e;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.selected-account-detail .donation-account-number {
+    margin: 12px 0;
+    text-align: center;
+    font-size: 20px;
+}
+
+/* Pemberitahuan pembayaran */
+
+.checkout-success .checkout-notice {
+    margin: 18px 0;
+    padding: 14px 16px;
+    border: 1px solid #f0e3bf;
+    border-radius: 12px;
+    background: #fff8e9;
+    color: #80612c;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: left;
+}
+
+/* Form upload bukti pembayaran */
+
+.transfer-proof-section {
+    margin-top: 20px;
+    padding: 24px;
+    border: 1px solid #e9e9df;
+    border-radius: 16px;
+    background: #fff;
+    text-align: left;
+}
+
+.transfer-proof-section h3 {
+    margin: 0 0 8px;
+    color: #253c30;
+    font-size: 18px;
+    text-align: center;
+}
+
+.transfer-proof-section > p {
+    margin: 0 0 18px;
+    color: #718078;
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+.transfer-proof-section .checkout-label {
+    margin-top: 0;
+}
+
+.transfer-proof-section input[type="file"] {
+    width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+    border: 1px solid #e4e8df;
+    border-radius: 10px;
+    background: #fafaf6;
+    font-size: 13px;
+}
+
+.transfer-proof-section .checkout-primary {
+    margin-top: 18px;
+}
+
+.transfer-proof-section small {
+    display: block;
+    margin-top: 10px;
+    color: #89938b;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Tombol program lainnya */
+
+.checkout-success > a.checkout-primary {
+    margin-top: 16px;
+}
+
+/* Responsif */
+
+@media (max-width: 600px) {
+    .checkout-success {
+        width: calc(100% - 28px);
+        margin: 22px auto;
+        padding: 22px 16px;
+        border-radius: 18px;
+    }
+
+    .checkout-success h1 {
+        font-size: 20px;
+    }
+
+    .success-detail {
+        padding: 16px;
+        gap: 11px;
+    }
+
+    .success-detail .success-total {
+        font-size: 20px;
+    }
+
+    .selected-account-detail {
+        padding: 16px;
+    }
+
+    .selected-account-detail img {
+        max-width: 220px !important;
+        max-height: 220px;
+    }
+
+    .transfer-proof-section {
+        padding: 18px 14px;
+    }
+}
+
+/* Perataan informasi E-Wallet */
+.selected-account-detail:has(.ewallet-owner) {
+    text-align: center;
+}
+
+.selected-account-detail .ewallet-owner {
+    margin: 12px 0 16px;
+    color: #62776b;
+    font-size: 14px;
+    text-align: center;
+}
+
+.selected-account-detail .donation-account-copy {
+    display: flex;
+    width: fit-content;
+    min-width: 180px;
+    margin: 16px auto 0;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Kotak pemberitahuan agar sejajar dengan kartu lain */
+.checkout-success .checkout-notice {
+    display: block;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    margin: 18px 0;
+    padding: 15px 18px;
+    border-radius: 12px;
+    text-align: left;
+    line-height: 1.6;
+}
+.payment-success-message {
+    margin-top: 20px;
+    padding: 24px;
+    border-radius: 14px;
+    background: #eff8f1;
+    border: 1px solid #cce5d2;
+    text-align: center;
+}
+
+.payment-success-message h3 {
+    color: #176b4b;
+    margin: 12px 0;
+}
+
+.payment-success-message p {
+    color: #62776b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.payment-success-message strong {
+    display: block;
+    margin-top: 14px;
+    color: #176b4b;
+}

@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import '../../../css/checkout.css';
+import PublicLayout from '../../Components/PublicLayout';
 
 const formatRupiah = (value) =>
     new Intl.NumberFormat('id-ID', {
@@ -392,22 +393,6 @@ export default function Checkout({ slug, donationAccounts = [] }) {
         <main className="checkout-page">
             <Head title={`Checkout - ${campaign.title}`} />
 
-            {/* HEADER */}
-            <header className="checkout-header">
-                <Link href="/" className="checkout-brand">
-                    <span className="checkout-brand-icon">♥</span>
-                    <span>
-                        Sedekah<br />
-                        <b>Berkah</b>
-                    </span>
-                </Link>
-
-                <nav>
-                    <Link href="/">Beranda</Link>
-                    <Link href="/program">Program</Link>
-                    <Link href="/transparansi">Laporan</Link>
-                </nav>
-            </header>
 
             <div className="checkout-container">
                 <Link
@@ -422,11 +407,15 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                     <section className="checkout-success">
                         <div className="success-icon">✓</div>
 
-                        <h1>Terima kasih atas sedekah Anda!</h1>
-
-                        <p>
-                            Silakan selesaikan pembayaran sesuai instruksi
-                            berikut, kemudian unggah bukti pembayaran.
+                        <h1>
+                            {result.payment_status
+                                ? 'Terima kasih atas sedekah Anda!'
+                                : 'Selesaikan Pembayaran Anda'}
+                        </h1>
+                       <p>
+                            {result.payment_status
+                                ? 'Bukti pembayaran berhasil dikirim. Donasi Anda sedang menunggu verifikasi pengelola.'
+                                : 'Silakan selesaikan pembayaran dan unggah bukti pembayaran agar donasi Anda tercatat.'}
                         </p>
 
                         <div className="success-detail">
@@ -510,7 +499,11 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                     />
                                 )}
 
-                                <h3>{result.account.provider_name || 'QRIS'}</h3>
+                                <h3>
+                                    {result.account.provider_name ||
+                                        result.account.description ||
+                                        'QRIS'}
+                                </h3>
 
                                 {result.account.account_holder && (
                                     <p>
@@ -537,9 +530,15 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                     {result.account.account_number}
                                 </div>
 
-                                <p>
-                                    Atas nama: {result.account.account_holder}
-                                </p>
+                                {(result.account.account_holder ||
+                                    result.account.description) && (
+                                    <p className="ewallet-owner">
+                                        Atas nama: {
+                                            result.account.account_holder ||
+                                            result.account.description
+                                        }
+                                    </p>
+                                )}
 
                                 <button
                                     type="button"
@@ -556,12 +555,9 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                         ? 'Tersalin'
                                         : 'Salin Nomor E-Wallet'}
                                 </button>
-
-                                {result.account.description && (
-                                    <p>{result.account.description}</p>
-                                )}
                             </div>
                         )}
+
 
                         <p className="checkout-notice">
                             Pastikan jumlah pembayaran sesuai total pembayaran.
@@ -569,9 +565,9 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                             bukti pembayaran dikirim.
                         </p>
 
+                        
                         {/* UPLOAD BUKTI PEMBAYARAN */}
-                        {!result.payment_status ||
-                        result.payment_status !== 'paid' ? (
+                        {!proofMessage ? (
                             <div className="transfer-proof-section">
                                 <h3>Konfirmasi Pembayaran</h3>
 
@@ -587,6 +583,7 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                         <input
                                             type="file"
                                             accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                            required
                                             onChange={(event) => {
                                                 setProofFile(
                                                     event.target.files?.[0] || null
@@ -597,6 +594,18 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                             disabled={proofBusy}
                                         />
                                     </label>
+
+                                    {!proofFile && (
+                                        <p
+                                            style={{
+                                                color: '#dc2626',
+                                                fontSize: '13px',
+                                                marginTop: '10px',
+                                            }}
+                                        >
+                                            * Bukti pembayaran wajib diunggah agar donasi tercatat.
+                                        </p>
+                                    )}
 
                                     {proofFile && (
                                         <p>
@@ -614,19 +623,10 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                         </p>
                                     )}
 
-                                    {proofMessage && (
-                                        <p
-                                            role="status"
-                                            style={{ color: '#15803d' }}
-                                        >
-                                            {proofMessage}
-                                        </p>
-                                    )}
-
                                     <button
                                         type="submit"
                                         className="checkout-primary"
-                                        disabled={!proofFile || proofBusy}
+                                        disabled={proofBusy}
                                     >
                                         {proofBusy
                                             ? 'Mengunggah...'
@@ -639,10 +639,22 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                 </form>
                             </div>
                         ) : (
-                            <p>
-                                Bukti pembayaran sudah dikirim.
-                            </p>
+                            <div className="payment-success-message">
+                                <div className="success-icon">✓</div>
+
+                                <h3>Bukti Pembayaran Berhasil Dikirim!</h3>
+
+                                <p>
+                                    Terima kasih atas sedekah Anda.
+                                    Donasi telah tercatat dan menunggu verifikasi pengelola.
+                                </p>
+
+                                <strong>
+                                    Kode Donasi: {result.donation_code}
+                                </strong>
+                            </div>
                         )}
+
 
                         <Link href="/program" className="checkout-primary">
                             Lihat program lainnya
@@ -998,12 +1010,13 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                                                     </strong>
                                                                 )}
 
-                                                                {paymentMethod !==
-                                                                    'bank_transfer' && (
+                                                                {paymentMethod === 'qris' ? (
                                                                     <strong>
-                                                                        {account.provider_name}
+                                                                        {account.provider_name || account.description || 'QRIS'}
                                                                     </strong>
-                                                                )}
+                                                                ) : paymentMethod === 'ewallet' ? (
+                                                                    <strong>{account.provider_name || 'E-Wallet'}</strong>
+                                                                ) : null}
 
                                                                 {account.account_number && (
                                                                     <span className="donation-account-number">
@@ -1098,9 +1111,13 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                     <div className="summary-line">
                                         <span>Tujuan pembayaran</span>
                                         <strong>
-                                            {paymentMethod === 'bank_transfer'
-                                                ? selectedDonationAccount.bank_name
-                                                : selectedDonationAccount.provider_name}
+                                        {paymentMethod === 'bank_transfer'
+                                            ? selectedDonationAccount.bank_name
+                                            : paymentMethod === 'qris'
+                                            ? selectedDonationAccount.provider_name ||
+                                                selectedDonationAccount.description ||
+                                                'QRIS'
+                                            : selectedDonationAccount.provider_name}
                                         </strong>
                                     </div>
                                 )}
@@ -1114,7 +1131,7 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                                         !selectedDonationAccount
                                     }
                                 >
-                                    {busy ? 'Memproses...' : 'Buat Transaksi'}
+                                    {busy ? 'Memproses...' : 'Buat Donasi'}
                                 </button>
 
                                 <p className="checkout-secure">
@@ -1128,5 +1145,9 @@ export default function Checkout({ slug, donationAccounts = [] }) {
                 )}
             </div>
         </main>
+        
     );
 }
+Checkout.layout = (page) => (
+    <PublicLayout>{page}</PublicLayout>
+);
