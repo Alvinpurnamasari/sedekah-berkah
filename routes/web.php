@@ -367,6 +367,22 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
+            // Notifikasi untuk semua role
+    Route::get('/notifications', [
+        \App\Http\Controllers\NotificationController::class,
+        'index'
+    ])->name('notifications.index');
+
+    Route::patch('/notifications/{id}/read', [
+        \App\Http\Controllers\NotificationController::class,
+        'markAsRead'
+    ])->name('notifications.read');
+
+    Route::patch('/notifications/read-all', [
+        \App\Http\Controllers\NotificationController::class,
+        'markAllAsRead'
+    ])->name('notifications.read-all');
+    
     // Pensedekah
     Route::middleware('role:pensedekah')->group(function () {
 

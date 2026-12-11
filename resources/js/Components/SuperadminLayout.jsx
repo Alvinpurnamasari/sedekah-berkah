@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Head, router } from '@inertiajs/react';
 import {
     LayoutDashboard, Users, Megaphone, Wallet,
     Receipt, HandHeart, ClipboardList, ChartNoAxesCombined,
-    History, Settings, LogOut, Menu, X, Bell, ShieldCheck,
+    History, Settings, LogOut, Menu, X, Bell, CheckCheck, ShieldCheck,
     ArrowLeftRight, Landmark, ChartPie, CreditCard, MapPin,
     BookOpen, Tag
 } from 'lucide-react';
@@ -31,6 +31,105 @@ const menus = [
 
 export default function SuperadminLayout({ title, activeMenu, children }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+
+    const [notifications, setNotifications] = useState([]);
+const [unreadCount, setUnreadCount] = useState(0);
+const [notificationOpen, setNotificationOpen] = useState(false);
+const [notificationLoading, setNotificationLoading] = useState(false);
+
+const fetchNotifications = useCallback(async () => {
+    try {
+        setNotificationLoading(true);
+
+        const response = await fetch('/notifications', {
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error('Gagal mengambil notifikasi.');
+        }
+
+        const result = await response.json();
+
+        setNotifications(result.notifications || []);
+        setUnreadCount(result.unread_count || 0);
+    } catch (error) {
+        console.error(error);
+    } finally {
+        setNotificationLoading(false);
+    }
+}, []);
+
+useEffect(() => {
+    fetchNotifications();
+
+    const interval = setInterval(fetchNotifications, 30000);
+
+    return () => clearInterval(interval);
+}, [fetchNotifications]);
+
+async function markAsRead(id) {
+    try {
+        const response = await fetch(`/notifications/${id}/read`, {
+            method: 'PATCH',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN':
+                    document.querySelector('meta[name="csrf-token"]')?.content || '',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error('Gagal memperbarui notifikasi.');
+        }
+
+        await fetchNotifications();
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+async function markAllAsRead() {
+    try {
+        const response = await fetch('/notifications/read-all', {
+            method: 'PATCH',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN':
+                    document.querySelector('meta[name="csrf-token"]')?.content || '',
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error('Gagal memperbarui notifikasi.');
+        }
+
+        await fetchNotifications();
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+function openNotification(notification) {
+    if (!notification.read_at) {
+        markAsRead(notification.id);
+    }
+
+    const url =
+        notification.data?.url ||
+        notification.data?.link;
+
+    setNotificationOpen(false);
+
+    if (url) {
+        router.visit(url);
+    }
+}
 
     useEffect(() => {
         const timer = requestAnimationFrame(() => {
@@ -154,9 +253,101 @@ export default function SuperadminLayout({ title, activeMenu, children }) {
                             <span className="sa-admin-status">
                                 <span /> Sistem Admin
                             </span>
-                            <button className="sa-notification" title="Notifikasi">
-                                <Bell size={19} />
+                            <div className="sa-notification-wrapper">
+    <button
+        type="button"
+        className="sa-notification"
+        title="Notifikasi"
+        onClick={() => setNotificationOpen(!notificationOpen)}
+    >
+        <Bell size={19} />
+
+        {unreadCount > 0 && (
+            <span className="sa-notification-badge">
+                {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+        )}
+    </button>
+
+    {notificationOpen && (
+        <div className="sa-notification-dropdown">
+            <div className="sa-notification-header">
+                <div>
+                    <strong>Notifikasi</strong>
+                    <small>{unreadCount} belum dibaca</small>
+                </div>
+
+                {unreadCount > 0 && (
+                    <button
+                        type="button"
+                        onClick={markAllAsRead}
+                        title="Tandai semua sudah dibaca"
+                    >
+                        <CheckCheck size={16} />
+                        Baca semua
+                    </button>
+                )}
+            </div>
+
+            <div className="sa-notification-list">
+                {notificationLoading && notifications.length === 0 ? (
+                    <div className="sa-notification-empty">
+                        Memuat notifikasi...
+                    </div>
+                ) : notifications.length === 0 ? (
+                    <div className="sa-notification-empty">
+                        <Bell size={25} />
+                        <strong>Belum ada notifikasi</strong>
+                        <span>Aktivitas terbaru akan muncul di sini.</span>
+                    </div>
+                ) : (
+                    notifications.map(notification => {
+                        const data = notification.data || {};
+
+                        return (
+                            <button
+                                type="button"
+                                key={notification.id}
+                                className={`sa-notification-item ${
+                                    !notification.read_at ? 'unread' : ''
+                                }`}
+                                onClick={() => openNotification(notification)}
+                            >
+                                <span className="sa-notification-dot" />
+
+                                <span className="sa-notification-content">
+                                    <strong>
+                                        {data.title || 'Informasi'}
+                                    </strong>
+
+                                    <span>
+                                        {data.message ||
+                                            data.description ||
+                                            'Ada aktivitas baru.'}
+                                    </span>
+
+                                    <small>
+                                        {notification.created_at
+                                            ? new Date(
+                                                notification.created_at
+                                            ).toLocaleString('id-ID', {
+                                                day: '2-digit',
+                                                month: 'short',
+                                                year: 'numeric',
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                            })
+                                            : ''}
+                                    </small>
+                                </span>
                             </button>
+                        );
+                    })
+                )}
+            </div>
+        </div>
+    )}
+</div>
                             <div className="sa-avatar">SA</div>
                         </div>
                     </header>
