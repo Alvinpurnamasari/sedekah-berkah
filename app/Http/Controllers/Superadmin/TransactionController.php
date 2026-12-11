@@ -146,6 +146,12 @@ class TransactionController extends Controller
                 '=',
                 'donations.beneficiary_target_id'
             )
+            ->leftJoin(
+                'donation_accounts',
+                'donation_accounts.id',
+                '=',
+                'donations.donation_account_id'
+            )
             ->where('donations.id', $id)
             ->select(
                 'donations.id',
@@ -170,7 +176,16 @@ class TransactionController extends Controller
                 'donations.verification_note',
                 'donations.bank_name',
                 'donations.bank_account_number',
-                'donations.bank_account_holder'
+                'donations.bank_account_holder',
+
+                // Informasi tujuan pembayaran berdasarkan metode.
+                'donation_accounts.payment_method as donation_payment_method',
+                'donation_accounts.provider_name as payment_provider_name',
+                'donation_accounts.bank_name as payment_bank_name',
+                'donation_accounts.account_number as payment_account_number',
+                'donation_accounts.account_holder as payment_account_holder',
+                'donation_accounts.qr_image as payment_qr_image',
+                'donation_accounts.description as payment_description',
             )
             ->first();
     

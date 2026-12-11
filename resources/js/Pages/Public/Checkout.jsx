@@ -36,10 +36,7 @@ const paymentMethods = [
 
 const CHECKOUT_DRAFT_KEY = 'sedekah_berkah_checkout_draft';
 
-export default function Checkout({
-    slug,
-    donationAccounts = [],
-}) {
+export default function Checkout({ slug, donationAccounts = [] }) {
     const { auth = {} } = usePage().props;
     const isLoggedIn = Boolean(auth.user);
 
@@ -51,7 +48,7 @@ export default function Checkout({
     const [amount, setAmount] = useState(25000);
     const [customAmount, setCustomAmount] = useState('');
 
-    // Data donatur
+    // Data pensedekah
     const [targetId, setTargetId] = useState('');
     const [name, setName] = useState('');
     const [contact, setContact] = useState('');
@@ -71,26 +68,28 @@ export default function Checkout({
     const [busy, setBusy] = useState(false);
     const [result, setResult] = useState(null);
 
-    // Upload bukti transfer
+    // Upload bukti pembayaran
     const [proofFile, setProofFile] = useState(null);
     const [proofBusy, setProofBusy] = useState(false);
     const [proofMessage, setProofMessage] = useState('');
     const [proofError, setProofError] = useState('');
 
-    // Status salin nomor rekening
     const [copiedAccountId, setCopiedAccountId] = useState(null);
 
-    // Rekening yang dipilih
-    // Tujuan pembayaran berdasarkan metode yang dipilih
-const filteredDonationAccounts = donationAccounts.filter(
-    (account) => account.payment_method === paymentMethod
-);
+    // Tujuan pembayaran berdasarkan metode
+    const filteredDonationAccounts = useMemo(
+        () =>
+            donationAccounts.filter(
+                (account) => account.payment_method === paymentMethod
+            ),
+        [donationAccounts, paymentMethod]
+    );
 
-// Tujuan pembayaran yang dipilih
-const selectedDonationAccount = filteredDonationAccounts.find(
-    (account) =>
-        String(account.id) === String(selectedDonationAccountId)
-);
+    // Tujuan pembayaran yang dipilih
+    const selectedDonationAccount = filteredDonationAccounts.find(
+        (account) =>
+            String(account.id) === String(selectedDonationAccountId)
+    );
 
     // Mengambil data kampanye
     useEffect(() => {
@@ -98,7 +97,6 @@ const selectedDonationAccount = filteredDonationAccounts.find(
             .get(`/api/v1/campaigns/${slug}`)
             .then((response) => {
                 const data = response.data.data;
-
                 setCampaign(data);
 
                 if (data.beneficiary_targets?.length) {
@@ -115,22 +113,14 @@ const selectedDonationAccount = filteredDonationAccounts.find(
 
     // Mengembalikan data checkout setelah login
     useEffect(() => {
-        if (!isLoggedIn) {
-            return;
-        }
+        if (!isLoggedIn) return;
 
         try {
             const savedDraft = sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
-
-            if (!savedDraft) {
-                return;
-            }
+            if (!savedDraft) return;
 
             const draft = JSON.parse(savedDraft);
-
-            if (draft.slug !== slug) {
-                return;
-            }
+            if (draft.slug !== slug) return;
 
             setAmount(draft.amount ?? 25000);
             setCustomAmount(draft.customAmount ?? '');
@@ -147,13 +137,13 @@ const selectedDonationAccount = filteredDonationAccounts.find(
             );
 
             sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
-        } catch (error) {
-            console.error('Gagal memulihkan data checkout:', error);
+        } catch (err) {
+            console.error('Gagal memulihkan data checkout:', err);
             sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
         }
     }, [isLoggedIn, slug]);
 
-    // Menyimpan data checkout sebelum diarahkan ke login
+    // Simpan data checkout sebelum login
     function saveCheckoutDraft() {
         const draft = {
             slug,
@@ -188,177 +178,186 @@ const selectedDonationAccount = filteredDonationAccounts.find(
         [selectedAmount, operationalAmount]
     );
 
-    // Target penerima yang dipilih
+    // Target penerima
     const selectedTarget = campaign?.beneficiary_targets?.find(
         (target) => String(target.id) === String(targetId)
     );
 
-    // Salin nomor rekening
+    // Salin nomor rekening atau e-wallet
     async function copyAccountNumber(account) {
         try {
             await navigator.clipboard.writeText(account.account_number);
-
             setCopiedAccountId(account.id);
-
-            alert('Nomor rekening berhasil disalin.');
-        } catch (error) {
-            alert(
-                'Gagal menyalin nomor rekening. Silakan salin secara manual.'
-            );
+            alert('Nomor berhasil disalin.');
+        } catch {
+            alert('Gagal menyalin nomor. Silakan salin secara manual.');
         }
     }
 
     // Memilih metode pembayaran
-   function handlePaymentMethodChange(method) {
-    setPaymentMethod(method);
-    setSelectedDonationAccountId('');
-}
-
-    // Membuat transaksi donasi
-// Menampilkan instruksi transfer tanpa membuat transaksi di database
-async function submitDonation(event) {
-    event.preventDefault();
-
-    if (!campaign) return;
-
-    if (!isLoggedIn) {
-        saveCheckoutDraft();
-
-        router.visit(
-            `/login?redirect=${encodeURIComponent(`/checkout/${slug}`)}`
-        );
-
-        return;
+    function handlePaymentMethodChange(method) {
+        setPaymentMethod(method);
+        setSelectedDonationAccountId('');
     }
 
-    if (!Number.isInteger(selectedAmount) || selectedAmount < 5000) {
-        alert('Nominal sedekah minimal Rp5.000.');
-        return;
+    // Memilih tujuan pembayaran
+    function handleDonationAccountChange(accountId) {
+        setSelectedDonationAccountId(String(accountId));
     }
 
-    if (!Number.isInteger(operationalAmount) || operationalAmount < 0) {
-        alert('Nominal dukungan operasional tidak valid.');
-        return;
+    // Membuat instruksi pembayaran
+    async function submitDonation(event) {
+        event.preventDefault();
+
+        if (!campaign) return;
+
+        if (!isLoggedIn) {
+            saveCheckoutDraft();
+
+            router.visit(
+                `/login?redirect=${encodeURIComponent(`/checkout/${slug}`)}`
+            );
+            return;
+        }
+
+        if (!Number.isInteger(selectedAmount) || selectedAmount < 5000) {
+            alert('Nominal sedekah minimal Rp5.000.');
+            return;
+        }
+
+        if (
+            !Number.isInteger(operationalAmount) ||
+            operationalAmount < 0
+        ) {
+            alert('Nominal dukungan operasional tidak valid.');
+            return;
+        }
+
+        if (!name.trim()) {
+            alert('Silakan isi nama pensedekah.');
+            return;
+        }
+
+        if (!selectedDonationAccount) {
+            alert('Silakan pilih tujuan pembayaran terlebih dahulu.');
+            return;
+        }
+
+        if (
+            paymentMethod === 'qris' &&
+            !selectedDonationAccount.qr_image
+        ) {
+            alert('Gambar QRIS belum tersedia.');
+            return;
+        }
+
+        setBusy(true);
+
+        try {
+            // Menampilkan instruksi pembayaran.
+            // Data donasi dicatat saat bukti pembayaran dikirim.
+            setResult({
+                donation_code: null,
+                total_amount: total,
+                payment_method: paymentMethod,
+                account: selectedDonationAccount,
+            });
+
+            setProofFile(null);
+            setProofError('');
+            setProofMessage('');
+        } finally {
+            setBusy(false);
+        }
     }
 
-    if (!name.trim()) {
-        alert('Silakan isi nama pensedekah.');
-        return;
+    // Upload bukti pembayaran
+    async function uploadTransferProof(event) {
+        event.preventDefault();
+
+        if (!result || !proofFile) {
+            setProofError('Silakan pilih foto bukti pembayaran.');
+            return;
+        }
+
+        const allowedTypes = ['image/jpeg', 'image/png'];
+
+        if (!allowedTypes.includes(proofFile.type)) {
+            setProofError('Format file harus JPG, JPEG, atau PNG.');
+            return;
+        }
+
+        if (proofFile.size > 2 * 1024 * 1024) {
+            setProofError('Ukuran file maksimal 2 MB.');
+            return;
+        }
+
+        setProofBusy(true);
+        setProofError('');
+        setProofMessage('');
+
+        try {
+            const formData = new FormData();
+
+            formData.append('proof', proofFile);
+            formData.append('campaign_id', campaign.id);
+            formData.append('beneficiary_target_id', targetId || '');
+
+            formData.append('donor[name]', name.trim());
+            formData.append(
+                'donor[email]',
+                contact.includes('@') ? contact.trim() : ''
+            );
+            formData.append(
+                'donor[phone]',
+                contact.includes('@') ? '' : contact.trim()
+            );
+
+            formData.append('donation_amount', selectedAmount);
+            formData.append('operational_support', operationalAmount);
+            formData.append('is_anonymous', anon ? '1' : '0');
+            formData.append('message', message.trim());
+            formData.append('payment_method', paymentMethod);
+            formData.append(
+                'donation_account_id',
+                selectedDonationAccountId
+            );
+
+            const response = await axios.post(
+                '/api/v1/donations/proof',
+                formData
+            );
+
+            const data = response.data.data;
+
+            setResult((previous) => ({
+                ...previous,
+                donation_code: data.donation_code,
+                payment_status: data.payment_status,
+            }));
+
+            setProofMessage(
+                response.data.message ||
+                    'Bukti pembayaran berhasil dikirim dan menunggu verifikasi.'
+            );
+
+            setProofFile(null);
+        } catch (err) {
+            const validationErrors = err.response?.data?.errors;
+
+            const firstError = validationErrors
+                ? Object.values(validationErrors).flat()[0]
+                : null;
+
+            setProofError(
+                firstError ||
+                    err.response?.data?.message ||
+                    'Bukti pembayaran gagal dikirim. Silakan coba kembali.'
+            );
+        } finally {
+            setProofBusy(false);
+        }
     }
-
-    if (paymentMethod !== 'bank_transfer') {
-        alert('Metode pembayaran ini belum tersedia. Silakan pilih Transfer Bank.');
-        return;
-    }
-
-    if (!selectedDonationAccountId) {
-        alert('Silakan pilih rekening bank tujuan transfer.');
-        return;
-    }
-
-    setBusy(true);
-
-    try {
-        // Hanya menampilkan instruksi transfer.
-        // Belum ada data yang disimpan ke database.
-        setResult({
-            donation_code: null,
-            total_amount: total,
-            payment_method: paymentMethod,
-            bank_account: {
-                bank_name: selectedDonationAccount.bank_name,
-                account_number: selectedDonationAccount.account_number,
-                account_holder: selectedDonationAccount.account_holder,
-            },
-        });
-    } finally {
-        setBusy(false);
-    }
-}
-
-   
-async function uploadTransferProof(event) {
-    event.preventDefault();
-
-    if (!result || !proofFile) {
-        setProofError('Silakan pilih foto bukti transfer terlebih dahulu.');
-        return;
-    }
-
-    const allowedTypes = ['image/jpeg', 'image/png'];
-
-    if (!allowedTypes.includes(proofFile.type)) {
-        setProofError('Format file harus JPG, JPEG, atau PNG.');
-        return;
-    }
-
-    if (proofFile.size > 2 * 1024 * 1024) {
-        setProofError('Ukuran file maksimal 2 MB.');
-        return;
-    }
-
-    setProofBusy(true);
-    setProofError('');
-    setProofMessage('');
-
-    try {
-        const formData = new FormData();
-
-        formData.append('proof', proofFile);
-        formData.append('campaign_id', campaign.id);
-        formData.append('beneficiary_target_id', targetId || '');
-
-        formData.append('donor[name]', name.trim());
-        formData.append(
-            'donor[email]',
-            contact.includes('@') ? contact.trim() : ''
-        );
-        formData.append(
-            'donor[phone]',
-            contact.includes('@') ? '' : contact.trim()
-        );
-
-        formData.append('donation_amount', selectedAmount);
-        formData.append('operational_support', operationalAmount);
-        formData.append('is_anonymous', anon ? '1' : '0');
-        formData.append('message', message.trim());
-        formData.append('payment_method', paymentMethod);
-        formData.append('donation_account_id', selectedDonationAccountId);
-
-        const response = await axios.post(
-            '/api/v1/donations/proof',
-            formData
-        );
-
-        const data = response.data.data;
-
-        setResult((previous) => ({
-            ...previous,
-            donation_code: data.donation_code,
-            payment_status: data.payment_status,
-        }));
-
-        setProofMessage(
-            response.data.message || 'Bukti transfer berhasil dikirim dan menunggu verifikasi.'
-        );
-
-        setProofFile(null);
-    } catch (err) {
-        const validationErrors = err.response?.data?.errors;
-
-        const firstError = validationErrors
-            ? Object.values(validationErrors).flat()[0]
-            : null;
-
-        setProofError(
-            firstError ||
-            err.response?.data?.message ||
-            'Bukti transfer gagal dikirim. Silakan coba kembali.'
-        );
-    } finally {
-        setProofBusy(false);
-    }
-}
 
     // Tampilan loading
     if (loading) {
@@ -374,13 +373,20 @@ async function uploadTransferProof(event) {
         return (
             <div className="checkout-loading">
                 <p>{error || 'Kampanye tidak ditemukan.'}</p>
-
-                <Link href="/program">
-                    Kembali ke program
-                </Link>
+                <Link href="/program">Kembali ke program</Link>
             </div>
         );
     }
+
+    // Nama metode pembayaran
+    const selectedPaymentMethod = paymentMethods.find(
+        (method) => method.value === result?.payment_method
+    );
+
+    // Alamat gambar QRIS
+    const qrImageUrl = result?.account?.qr_image
+        ? `/storage/${result.account.qr_image}`
+        : null;
 
     return (
         <main className="checkout-page">
@@ -390,7 +396,6 @@ async function uploadTransferProof(event) {
             <header className="checkout-header">
                 <Link href="/" className="checkout-brand">
                     <span className="checkout-brand-icon">♥</span>
-
                     <span>
                         Sedekah<br />
                         <b>Berkah</b>
@@ -412,7 +417,7 @@ async function uploadTransferProof(event) {
                     ← Kembali ke kampanye
                 </Link>
 
-                {/* HALAMAN SUKSES */}
+                {/* HALAMAN INSTRUKSI PEMBAYARAN */}
                 {result ? (
                     <section className="checkout-success">
                         <div className="success-icon">✓</div>
@@ -420,8 +425,8 @@ async function uploadTransferProof(event) {
                         <h1>Terima kasih atas sedekah Anda!</h1>
 
                         <p>
-                            Silakan transfer sesuai instruksi berikut, kemudian unggah bukti pembayaran.
-                            Data donasi akan dicatat setelah bukti transfer dikirim.
+                            Silakan selesaikan pembayaran sesuai instruksi
+                            berikut, kemudian unggah bukti pembayaran.
                         </p>
 
                         <div className="success-detail">
@@ -433,36 +438,36 @@ async function uploadTransferProof(event) {
                             )}
 
                             <span>Total pembayaran</span>
-
                             <strong className="success-total">
                                 {formatRupiah(result.total_amount)}
                             </strong>
 
                             <span>Metode pembayaran</span>
-
-                            <strong>Transfer Bank</strong>
+                            <strong>
+                                {selectedPaymentMethod?.title || '-'}
+                            </strong>
 
                             <span>Status</span>
-
-                            <strong>Menunggu pembayaran</strong>
+                            <strong>
+                                {result.payment_status || 'Menunggu pembayaran'}
+                            </strong>
                         </div>
 
-                        {result.bank_account && (
+                        {/* INSTRUKSI TRANSFER BANK */}
+                        {result.payment_method === 'bank_transfer' && (
                             <div className="selected-account-detail">
                                 <strong>
                                     Silakan transfer ke rekening berikut
                                 </strong>
 
-                                <h3>
-                                    {result.bank_account.bank_name}
-                                </h3>
+                                <h3>{result.account.bank_name}</h3>
 
                                 <div className="donation-account-number">
-                                    {result.bank_account.account_number}
+                                    {result.account.account_number}
                                 </div>
 
                                 <p>
-                                    Atas nama: {result.bank_account.account_holder}
+                                    Atas nama: {result.account.account_holder}
                                 </p>
 
                                 <button
@@ -472,7 +477,7 @@ async function uploadTransferProof(event) {
                                         copyAccountNumber({
                                             id: 'success',
                                             account_number:
-                                                result.bank_account.account_number,
+                                                result.account.account_number,
                                         })
                                     }
                                 >
@@ -483,77 +488,163 @@ async function uploadTransferProof(event) {
                             </div>
                         )}
 
-                        <p className="checkout-notice">
-                            Silakan transfer sesuai total pembayaran.
-                            Donasi akan diverifikasi oleh pengelola setelah
-                            pembayaran diterima.
-                        </p>
+                        {/* INSTRUKSI QRIS */}
+                        {result.payment_method === 'qris' && (
+                            <div className="selected-account-detail">
+                                <strong>
+                                    Scan QRIS berikut untuk membayar
+                                </strong>
 
-                        {/* UPLOAD BUKTI TRANSFER */}
-                        <div className="transfer-proof-section">
-                            <h3>Konfirmasi Pembayaran</h3>
-
-                            <p>
-                                Setelah melakukan transfer, silakan unggah
-                                bukti pembayaran Anda.
-                            </p>
-
-                            <form onSubmit={uploadTransferProof}>
-                                <label className="checkout-label">
-                                    Foto bukti transfer
-
-                                    <input
-                                        type="file"
-                                        accept=".jpg,.jpeg,.png,image/jpeg,image/png"
-                                        onChange={(event) => {
-                                            setProofFile(
-                                                event.target.files?.[0] || null
-                                            );
-                                            setProofError('');
-                                            setProofMessage('');
+                                {qrImageUrl && (
+                                    <img
+                                        src={qrImageUrl}
+                                        alt="QRIS tujuan donasi"
+                                        style={{
+                                            display: 'block',
+                                            width: '100%',
+                                            maxWidth: '320px',
+                                            height: 'auto',
+                                            margin: '20px auto',
+                                            objectFit: 'contain',
                                         }}
-                                        disabled={proofBusy}
                                     />
-                                </label>
+                                )}
 
-                                {proofFile && (
+                                <h3>{result.account.provider_name || 'QRIS'}</h3>
+
+                                {result.account.account_holder && (
                                     <p>
-                                        File dipilih: <strong>{proofFile.name}</strong>
+                                        Atas nama: {result.account.account_holder}
                                     </p>
                                 )}
 
-                                {proofError && (
-                                    <p role="alert" style={{ color: '#dc2626' }}>
-                                        {proofError}
-                                    </p>
+                                {result.account.description && (
+                                    <p>{result.account.description}</p>
                                 )}
+                            </div>
+                        )}
 
-                                {proofMessage && (
-                                    <p role="status" style={{ color: '#15803d' }}>
-                                        {proofMessage}
-                                    </p>
-                                )}
+                        {/* INSTRUKSI E-WALLET */}
+                        {result.payment_method === 'ewallet' && (
+                            <div className="selected-account-detail">
+                                <strong>
+                                    Silakan transfer ke akun E-Wallet berikut
+                                </strong>
+
+                                <h3>{result.account.provider_name}</h3>
+
+                                <div className="donation-account-number">
+                                    {result.account.account_number}
+                                </div>
+
+                                <p>
+                                    Atas nama: {result.account.account_holder}
+                                </p>
 
                                 <button
-                                    type="submit"
-                                    className="checkout-primary"
-                                    disabled={!proofFile || proofBusy}
+                                    type="button"
+                                    className="donation-account-copy"
+                                    onClick={() =>
+                                        copyAccountNumber({
+                                            id: 'success',
+                                            account_number:
+                                                result.account.account_number,
+                                        })
+                                    }
                                 >
-                                    {proofBusy
-                                        ? 'Mengunggah...'
-                                        : 'Unggah Bukti Transfer'}
+                                    {copiedAccountId === 'success'
+                                        ? 'Tersalin'
+                                        : 'Salin Nomor E-Wallet'}
                                 </button>
 
-                                <small>
-                                    Format JPG, JPEG, atau PNG. Maksimal 2 MB.
-                                </small>
-                            </form>
-                        </div>
+                                {result.account.description && (
+                                    <p>{result.account.description}</p>
+                                )}
+                            </div>
+                        )}
 
-                        <Link
-                            href="/program"
-                            className="checkout-primary"
-                        >
+                        <p className="checkout-notice">
+                            Pastikan jumlah pembayaran sesuai total pembayaran.
+                            Donasi akan menunggu verifikasi pengelola setelah
+                            bukti pembayaran dikirim.
+                        </p>
+
+                        {/* UPLOAD BUKTI PEMBAYARAN */}
+                        {!result.payment_status ||
+                        result.payment_status !== 'paid' ? (
+                            <div className="transfer-proof-section">
+                                <h3>Konfirmasi Pembayaran</h3>
+
+                                <p>
+                                    Setelah melakukan pembayaran, silakan
+                                    unggah bukti pembayaran Anda.
+                                </p>
+
+                                <form onSubmit={uploadTransferProof}>
+                                    <label className="checkout-label">
+                                        Foto bukti pembayaran
+
+                                        <input
+                                            type="file"
+                                            accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+                                            onChange={(event) => {
+                                                setProofFile(
+                                                    event.target.files?.[0] || null
+                                                );
+                                                setProofError('');
+                                                setProofMessage('');
+                                            }}
+                                            disabled={proofBusy}
+                                        />
+                                    </label>
+
+                                    {proofFile && (
+                                        <p>
+                                            File dipilih:{' '}
+                                            <strong>{proofFile.name}</strong>
+                                        </p>
+                                    )}
+
+                                    {proofError && (
+                                        <p
+                                            role="alert"
+                                            style={{ color: '#dc2626' }}
+                                        >
+                                            {proofError}
+                                        </p>
+                                    )}
+
+                                    {proofMessage && (
+                                        <p
+                                            role="status"
+                                            style={{ color: '#15803d' }}
+                                        >
+                                            {proofMessage}
+                                        </p>
+                                    )}
+
+                                    <button
+                                        type="submit"
+                                        className="checkout-primary"
+                                        disabled={!proofFile || proofBusy}
+                                    >
+                                        {proofBusy
+                                            ? 'Mengunggah...'
+                                            : 'Unggah Bukti Pembayaran'}
+                                    </button>
+
+                                    <small>
+                                        Format JPG, JPEG, atau PNG. Maksimal 2 MB.
+                                    </small>
+                                </form>
+                            </div>
+                        ) : (
+                            <p>
+                                Bukti pembayaran sudah dikirim.
+                            </p>
+                        )}
+
+                        <Link href="/program" className="checkout-primary">
                             Lihat program lainnya
                         </Link>
                     </section>
@@ -563,12 +654,9 @@ async function uploadTransferProof(event) {
                         className="checkout-layout"
                     >
                         <div className="checkout-main">
-
                             {/* INFORMASI KAMPANYE */}
                             <section className="checkout-card campaign-summary">
-                                <div className="campaign-thumb">
-                                    ♥
-                                </div>
+                                <div className="campaign-thumb">♥</div>
 
                                 <div>
                                     <span className="checkout-eyebrow">
@@ -666,8 +754,7 @@ async function uploadTransferProof(event) {
                                             type="button"
                                             key={value}
                                             className={
-                                                !customAmount &&
-                                                amount === value
+                                                !customAmount && amount === value
                                                     ? 'amount-option selected'
                                                     : 'amount-option'
                                             }
@@ -818,47 +905,61 @@ async function uploadTransferProof(event) {
                                 </h2>
 
                                 <div className="payment-options">
-                                {paymentMethods.map((method) => (
-                                    <button
-                                        type="button"
-                                        key={method.value}
-                                        className={`payment-option ${
-                                            paymentMethod === method.value ? 'selected' : ''
-                                        }`}
-                                        onClick={() => handlePaymentMethodChange(method.value)}
-                                    >
-                                        <span className="payment-symbol">
-                                            {method.symbol}
-                                        </span>
+                                    {paymentMethods.map((method) => (
+                                        <button
+                                            type="button"
+                                            key={method.value}
+                                            className={`payment-option ${
+                                                paymentMethod === method.value
+                                                    ? 'selected'
+                                                    : ''
+                                            }`}
+                                            onClick={() =>
+                                                handlePaymentMethodChange(
+                                                    method.value
+                                                )
+                                            }
+                                        >
+                                            <span className="payment-symbol">
+                                                {method.symbol}
+                                            </span>
 
-                                        <span>
-                                            <strong>{method.title}</strong>
-                                            <small>{method.description}</small>
-                                        </span>
+                                            <span>
+                                                <strong>{method.title}</strong>
+                                                <small>{method.description}</small>
+                                            </span>
 
-                                        <span className="payment-radio">
-                                            {paymentMethod === method.value && '●'}
-                                        </span>
-                                    </button>
-                                ))}
+                                            <span className="payment-radio">
+                                                {paymentMethod === method.value
+                                                    ? '●'
+                                                    : '○'}
+                                            </span>
+                                        </button>
+                                    ))}
                                 </div>
 
-                                {/* PILIH REKENING BANK */}
-                                {paymentMethod === 'bank_transfer' && (
-                                    <div className="donation-accounts">
-                                        <h3>Pilih Bank Tujuan</h3>
+                                {/* PILIH TUJUAN PEMBAYARAN */}
+                                <div className="donation-accounts">
+                                    <h3>
+                                        {paymentMethod === 'bank_transfer'
+                                            ? 'Pilih Bank Tujuan'
+                                            : paymentMethod === 'qris'
+                                              ? 'Pilih QRIS Tujuan'
+                                              : 'Pilih E-Wallet Tujuan'}
+                                    </h3>
 
-                                        <p className="donation-accounts-description">
-                                            Pilih salah satu rekening aktif
-                                            untuk tujuan transfer donasi.
-                                        </p>
+                                    <p className="donation-accounts-description">
+                                        Pilih salah satu tujuan pembayaran aktif.
+                                    </p>
 
-                                        {filteredDonationAccounts.length > 0 ? (
-                                            <div className="donation-account-list">
-                                                {filteredDonationAccounts.map((account) => {
+                                    {filteredDonationAccounts.length > 0 ? (
+                                        <div className="donation-account-list">
+                                            {filteredDonationAccounts.map(
+                                                (account) => {
                                                     const isSelected =
-                                                        String(selectedDonationAccountId) ===
-                                                        String(account.id);
+                                                        String(
+                                                            selectedDonationAccountId
+                                                        ) === String(account.id);
 
                                                     return (
                                                         <div
@@ -867,101 +968,93 @@ async function uploadTransferProof(event) {
                                                             tabIndex={0}
                                                             aria-pressed={isSelected}
                                                             className={`donation-account-item ${
-                                                                isSelected ? 'selected' : ''
+                                                                isSelected
+                                                                    ? 'selected'
+                                                                    : ''
                                                             }`}
                                                             onClick={() =>
-                                                                setSelectedDonationAccountId(
+                                                                handleDonationAccountChange(
                                                                     account.id
                                                                 )
                                                             }
-                                                            onKeyDown={(e) => {
+                                                            onKeyDown={(event) => {
                                                                 if (
-                                                                    e.key === 'Enter' ||
-                                                                    e.key === ' '
+                                                                    event.key ===
+                                                                        'Enter' ||
+                                                                    event.key === ' '
                                                                 ) {
-                                                                    e.preventDefault();
-                                                                    setSelectedDonationAccountId(
+                                                                    event.preventDefault();
+                                                                    handleDonationAccountChange(
                                                                         account.id
                                                                     );
                                                                 }
                                                             }}
                                                         >
                                                             <div className="donation-account-info">
-                                                                <strong>
-                                                                    {account.bank_name}
-                                                                </strong>
+                                                                {paymentMethod ===
+                                                                    'bank_transfer' && (
+                                                                    <strong>
+                                                                        {account.bank_name}
+                                                                    </strong>
+                                                                )}
 
-                                                                <span className="donation-account-number">
-                                                                    {account.account_number}
-                                                                </span>
+                                                                {paymentMethod !==
+                                                                    'bank_transfer' && (
+                                                                    <strong>
+                                                                        {account.provider_name}
+                                                                    </strong>
+                                                                )}
 
-                                                                <span>
-                                                                    Atas nama: {account.account_holder}
-                                                                </span>
+                                                                {account.account_number && (
+                                                                    <span className="donation-account-number">
+                                                                        {
+                                                                            account.account_number
+                                                                        }
+                                                                    </span>
+                                                                )}
+
+                                                                {account.account_holder && (
+                                                                    <span>
+                                                                        Atas nama:{' '}
+                                                                        {
+                                                                            account.account_holder
+                                                                        }
+                                                                    </span>
+                                                                )}
 
                                                                 {account.description && (
                                                                     <small>
-                                                                        {account.description}
+                                                                        {
+                                                                            account.description
+                                                                        }
                                                                     </small>
-                                                                )}
-
-                                                                {isSelected && (
-                                                                    <button
-                                                                        type="button"
-                                                                        className="donation-account-copy"
-                                                                        onClick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            copyAccountNumber(account);
-                                                                        }}
-                                                                    >
-                                                                        {copiedAccountId === account.id
-                                                                            ? 'Tersalin'
-                                                                            : 'Salin Nomor Rekening'}
-                                                                    </button>
                                                                 )}
                                                             </div>
 
                                                             <span className="payment-radio">
-                                                                {isSelected ? '●' : '○'}
+                                                                {isSelected
+                                                                    ? '●'
+                                                                    : '○'}
                                                             </span>
                                                         </div>
                                                     );
-                                                })}
-                                            </div>
-                                        ) : (
-                                            <p className="donation-accounts-empty">
-                                                Belum ada rekening aktif.
-                                                Silakan hubungi pengelola.
-                                            </p>
-                                        )}
-                                    </div>
-                                )}
+                                                }
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <p className="donation-accounts-empty">
+                                            Belum ada tujuan pembayaran aktif
+                                            untuk metode ini. Silakan hubungi
+                                            pengelola.
+                                        </p>
+                                    )}
+                                </div>
 
-                                {/* INFORMASI QRIS */}
-                                {paymentMethod === 'qris' && (
-                                    <p className="checkout-notice">
-                                        Pembayaran QRIS belum tersedia.
-                                        Silakan gunakan Transfer Bank
-                                        untuk menyelesaikan donasi saat ini.
-                                    </p>
-                                )}
-
-                                {/* INFORMASI EWALLET */}
-                                {paymentMethod === 'ewallet' && (
-                                    <p className="checkout-notice">
-                                        Pembayaran E-Wallet belum tersedia.
-                                        Silakan gunakan Transfer Bank
-                                        untuk menyelesaikan donasi saat ini.
-                                    </p>
-                                )}
-
-                                {paymentMethod === 'bank_transfer' && (
-                                    <p className="checkout-notice">
-                                        Transfer dilakukan secara manual.
-                                        Donasi akan berstatus menunggu pembayaran
-                                        sampai pengelola melakukan verifikasi.
-                                    </p>
-                                )}
+                                <p className="checkout-notice">
+                                    Pembayaran dilakukan secara manual.
+                                    Donasi akan menunggu verifikasi pengelola
+                                    setelah bukti pembayaran dikirim.
+                                </p>
                             </section>
                         </div>
 
@@ -976,7 +1069,6 @@ async function uploadTransferProof(event) {
 
                                 <div className="summary-line">
                                     <span>Sedekah</span>
-
                                     <strong>
                                         {formatRupiah(selectedAmount)}
                                     </strong>
@@ -984,7 +1076,6 @@ async function uploadTransferProof(event) {
 
                                 <div className="summary-line">
                                     <span>Dukungan operasional</span>
-
                                     <strong>
                                         {formatRupiah(operationalAmount)}
                                     </strong>
@@ -992,7 +1083,6 @@ async function uploadTransferProof(event) {
 
                                 <div className="summary-line">
                                     <span>Penerima</span>
-
                                     <strong>
                                         {selectedTarget?.name ||
                                             'Dikelola pengelola'}
@@ -1001,38 +1091,35 @@ async function uploadTransferProof(event) {
 
                                 <div className="summary-total">
                                     <span>Total pembayaran</span>
-
                                     <strong>{formatRupiah(total)}</strong>
                                 </div>
 
-                                {paymentMethod === 'bank_transfer' &&
-                                    selectedDonationAccount && (
-                                        <div className="summary-line">
-                                            <span>Bank tujuan</span>
-
-                                            <strong>
-                                                {selectedDonationAccount.bank_name}
-                                            </strong>
-                                        </div>
-                                    )}
+                                {selectedDonationAccount && (
+                                    <div className="summary-line">
+                                        <span>Tujuan pembayaran</span>
+                                        <strong>
+                                            {paymentMethod === 'bank_transfer'
+                                                ? selectedDonationAccount.bank_name
+                                                : selectedDonationAccount.provider_name}
+                                        </strong>
+                                    </div>
+                                )}
 
                                 <button
                                     type="submit"
                                     className="checkout-primary"
                                     disabled={
                                         busy ||
-                                        (paymentMethod === 'bank_transfer' &&
-                                            donationAccounts.length === 0)
+                                        filteredDonationAccounts.length === 0 ||
+                                        !selectedDonationAccount
                                     }
                                 >
-                                    {busy
-                                        ? 'Memproses...'
-                                        : 'Buat Transaksi'}
+                                    {busy ? 'Memproses...' : 'Buat Transaksi'}
                                 </button>
 
                                 <p className="checkout-secure">
                                     {isLoggedIn
-                                        ? 'Transaksi akan tercatat pada akun Pensedekah Anda.'
+                                        ? 'Transaksi akan diproses melalui akun Pensedekah Anda.'
                                         : 'Silakan login ke akun Pensedekah untuk membuat transaksi.'}
                                 </p>
                             </div>

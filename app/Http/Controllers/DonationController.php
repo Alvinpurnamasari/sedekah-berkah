@@ -29,7 +29,7 @@ class DonationController extends Controller
             'is_anonymous' => 'required|boolean',
             'message' => 'nullable|string|max:500',
 
-            'payment_method' => 'required|in:bank_transfer',
+            'payment_method' => 'required|in:bank_transfer,qris,ewallet',
             'donation_account_id' => 'required|uuid|exists:donation_accounts,id',
         ]);
 
@@ -171,7 +171,7 @@ class DonationController extends Controller
             'is_anonymous' => 'required|boolean',
             'message' => 'nullable|string|max:500',
     
-            'payment_method' => 'required|in:bank_transfer',
+            'payment_method' => 'required|in:bank_transfer,qris,ewallet',
             'donation_account_id' => 'required|uuid|exists:donation_accounts,id',
     
             'proof' => 'required|image|mimes:jpg,jpeg,png|max:2048',
