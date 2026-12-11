@@ -2,53 +2,61 @@
 
 namespace App\Notifications;
 
+use App\Models\Donation;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 class DonationProofSubmitted extends Notification
 {
     use Queueable;
 
-    /**
-     * Create a new notification instance.
-     */
-    public function __construct()
+    protected Donation $donation;
+    protected string $paymentMethod;
+
+    public function __construct(Donation $donation, string $paymentMethod)
     {
-        //
+        $this->donation = $donation;
+        $this->paymentMethod = $paymentMethod;
     }
 
     /**
-     * Get the notification's delivery channels.
-     *
-     * @return array<int, string>
+     * Saluran pengiriman notifikasi.
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['database'];
     }
 
     /**
-     * Get the mail representation of the notification.
-     */
-    public function toMail(object $notifiable): MailMessage
-    {
-        return (new MailMessage)
-            ->line('The introduction to the notification.')
-            ->action('Notification Action', url('/'))
-            ->line('Thank you for using our application!');
-    }
-
-    /**
-     * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
+     * Data yang disimpan ke tabel notifications.
      */
     public function toArray(object $notifiable): array
     {
         return [
-            //
+            'title' => 'Bukti Pembayaran Baru',
+            'message' => 'Donatur ' .
+                ($this->donation->is_anonymous
+                    ? 'Anonim'
+                    : $this->donation->donor_name) .
+                ' telah mengirim bukti pembayaran sebesar Rp ' .
+                number_format(
+                    $this->donation->donation_amount +
+                    $this->donation->operational_support,
+                    0,
+                    ',',
+                    '.'
+                ) . '.',
+
+            'donation_id' => $this->donation->id,
+            'donation_code' => $this->donation->donation_code,
+            'donor_name' => $this->donation->donor_name,
+            'payment_method' => $this->paymentMethod,
+
+            'amount' =>
+                $this->donation->donation_amount +
+                $this->donation->operational_support,
+
+            'url' => '/superadmin/transaksi',
         ];
     }
 }
