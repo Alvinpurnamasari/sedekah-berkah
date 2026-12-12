@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
+use App\Notifications\DistributionBudgetSubmitted;
 
 class DistributionController extends Controller
 {
@@ -159,7 +160,7 @@ class DistributionController extends Controller
      */
     public function submitBudget(Request $request, string $id)
     {
-        DB::transaction(function () use ($id, $request) {
+        $distribution = DB::transaction(function () use ($id, $request) {
             abort_unless(
                 auth()->user()->region_id,
                 403,
@@ -221,8 +222,31 @@ class DistributionController extends Controller
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-        });
+            return $distribution;
 
+        });
+        // Kirim notifikasi kepada seluruh Superadmin.
+        try {
+            $superadmins = \App\Models\User::whereHas('role', function ($query) {
+                $query->where('name', 'superadmin');
+            })->get();
+
+            foreach ($superadmins as $superadmin) {
+                $superadmin->notify(
+                    new DistributionBudgetSubmitted(
+                        $distribution->id,
+                        $distribution->title,
+                        (int) $distribution->requested_budget,
+                        auth()->user()->name
+                    )
+                );
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error(
+                'Gagal mengirim notifikasi pengajuan anggaran: ' .
+                $e->getMessage()
+            );
+        }
         return redirect()
             ->route('admin.distributions.show', $id)
             ->with('success', 'Pengajuan anggaran berhasil dikirim kepada Superadmin.');

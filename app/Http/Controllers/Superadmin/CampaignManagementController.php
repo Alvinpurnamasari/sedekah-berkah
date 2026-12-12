@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use App\Notifications\CampaignDecision;
+
 
 class CampaignManagementController extends Controller
 {
@@ -431,6 +433,21 @@ public function update(Request $request, string $id)
             );
         });
 
+        // Kirim notifikasi kepada Admin pengaju.
+        try {
+            $admin = \App\Models\User::find($campaign->submitted_by);
+
+            if ($admin) {
+                $admin->notify(
+                    new CampaignDecision($campaign, true)
+                );
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error(
+                'Gagal mengirim notifikasi persetujuan program: ' .
+                $e->getMessage()
+            );
+        }
         return redirect()
             ->route('superadmin.campaigns.show', $campaign->id)
             ->with('success', 'Program berhasil disetujui dan dipublikasikan.');
@@ -472,6 +489,26 @@ public function update(Request $request, string $id)
                 ]
             );
         });
+
+        // Kirim notifikasi penolakan kepada Admin pengaju.
+        try {
+            $admin = \App\Models\User::find($campaign->submitted_by);
+
+            if ($admin) {
+                $admin->notify(
+                    new CampaignDecision(
+                        $campaign,
+                        false,
+                        $data['rejection_reason']
+                    )
+                );
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error(
+                'Gagal mengirim notifikasi penolakan program: ' .
+                $e->getMessage()
+            );
+        }
 
         return redirect()
             ->route('superadmin.campaigns.show', $campaign->id)

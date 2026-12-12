@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
+use App\Notifications\CampaignSubmitted;
 
 class CampaignController extends Controller
 {
@@ -442,7 +443,23 @@ public function submitForApproval(Request $request, string $id)
             $request
         );
     });
+    // Kirim notifikasi kepada seluruh Superadmin.
+    try {
+        $superadmins = \App\Models\User::whereHas('role', function ($query) {
+            $query->where('name', 'superadmin');
+        })->get();
 
+        foreach ($superadmins as $superadmin) {
+            $superadmin->notify(
+                new CampaignSubmitted($campaign)
+            );
+        }
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error(
+            'Gagal mengirim notifikasi pengajuan program: ' .
+            $e->getMessage()
+        );
+    }
     return redirect()
         ->route('admin.campaigns.show', $campaign->id)
         ->with(

@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
+use App\Notifications\DistributionBudgetDecision;
 
 class DistributionController extends Controller
 {
@@ -238,7 +239,7 @@ public function show(string $id)
             'approved_budget' => ['required', 'integer', 'min:1'],
         ]);
 
-        DB::transaction(function () use ($validated, $id, $request) {
+        $distribution = DB::transaction(function () use ($validated, $id, $request) {
             $distribution = DB::table('distributions')
                 ->where('id', $id)
                 ->lockForUpdate()
@@ -291,8 +292,13 @@ public function show(string $id)
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            return $distribution;
         });
-
+        $this->notifyBudgetApplicant(
+            $distribution,
+            'approved',
+            (int) $validated['approved_budget']
+        );
         return redirect()
             ->route('superadmin.distributions.show', $id)
             ->with('success', 'Anggaran penyaluran berhasil disetujui.');
@@ -344,7 +350,7 @@ public function show(string $id)
         string $action,
         string $message
     ) {
-        DB::transaction(function () use ($id, $newStatus, $note, $action) {
+        $distribution = DB::transaction(function () use ($id, $newStatus, $note, $action) {
             $distribution = DB::table('distributions')
                 ->where('id', $id)
                 ->lockForUpdate()
@@ -391,12 +397,66 @@ public function show(string $id)
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            return $distribution;
         });
-
+        $this->notifyBudgetApplicant(
+            $distribution,
+            $newStatus,
+            null,
+            $note
+        );
         return redirect()
             ->route('superadmin.distributions.show', $id)
             ->with('success', $message);
     }
+
+/**
+ * Mengirim notifikasi hasil pemeriksaan anggaran
+ * kepada Admin yang mengajukan.
+ */
+private function notifyBudgetApplicant(
+    object $distribution,
+    string $status,
+    ?int $approvedBudget = null,
+    ?string $note = null
+): void {
+    try {
+        // Cari pengajuan anggaran terakhir untuk penyaluran ini.
+        $submission = DB::table('audit_logs')
+            ->where('entity_type', 'distribution')
+            ->where('entity_id', $distribution->id)
+            ->where('action', 'distribution_budget_submitted')
+            ->orderByDesc('created_at')
+            ->first();
+
+        if (!$submission) {
+            return;
+        }
+
+        // Ambil Admin yang benar-benar mengajukan anggaran.
+        $admin = \App\Models\User::find($submission->user_id);
+
+        if (!$admin) {
+            return;
+        }
+
+        $admin->notify(
+            new DistributionBudgetDecision(
+                (string) $distribution->id,
+                $distribution->title,
+                $status,
+                (int) $distribution->requested_budget,
+                $approvedBudget,
+                $note
+            )
+        );
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error(
+            'Gagal mengirim notifikasi hasil pemeriksaan anggaran: ' .
+            $e->getMessage()
+        );
+    }
+}
 
 
 public function edit(string $id)
