@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use App\Notifications\DistributionBudgetSubmitted;
+use App\Notifications\DistributionReportSubmitted;
 
 class DistributionController extends Controller
 {
@@ -616,7 +617,7 @@ public function submitReport(string $id)
         'Akun Admin belum memiliki wilayah.'
     );
 
-    DB::transaction(function () use ($id, $regionId) {
+    $distribution = DB::transaction(function () use ($id, $regionId) {
         // Ambil kegiatan penyaluran sesuai wilayah Admin.
         $distribution = DB::table('distributions')
             ->where('id', $id)
@@ -686,8 +687,31 @@ public function submitReport(string $id)
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        return $distribution;
     });
+// Kirim notifikasi kepada seluruh Superadmin.
+try {
+    $superadmins = \App\Models\User::whereHas('role', function ($query) {
+        $query->where('name', 'superadmin');
+    })->get();
 
+    foreach ($superadmins as $superadmin) {
+        $superadmin->notify(
+            new DistributionReportSubmitted(
+                (string) $distribution->id,
+                $distribution->title,
+                auth()->user()->name,
+                (int) $distribution->actual_quantity,
+                (int) $distribution->total_cost
+            )
+        );
+    }
+} catch (\Throwable $e) {
+    \Illuminate\Support\Facades\Log::error(
+        'Gagal mengirim notifikasi pengajuan laporan penyaluran: ' .
+        $e->getMessage()
+    );
+}
     return redirect()
         ->route('admin.distributions.show', $id)
         ->with('success', 'Laporan penyaluran berhasil diajukan kepada Superadmin.');

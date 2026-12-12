@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use App\Notifications\DistributionBudgetDecision;
+use App\Notifications\DistributionReportDecision;
 
 class DistributionController extends Controller
 {
@@ -458,7 +459,48 @@ private function notifyBudgetApplicant(
     }
 }
 
+/**
+ * Mengirim notifikasi hasil pemeriksaan laporan
+ * kepada Admin yang mengajukan laporan.
+ */
+private function notifyReportApplicant(
+    object $distribution,
+    string $status,
+    ?string $note = null
+): void {
+    try {
+        $submission = DB::table('audit_logs')
+            ->where('entity_type', 'distribution')
+            ->where('entity_id', $distribution->id)
+            ->where('action', 'distribution_report_submitted')
+            ->orderByDesc('created_at')
+            ->first();
 
+        if (!$submission) {
+            return;
+        }
+
+        $admin = \App\Models\User::find($submission->user_id);
+
+        if (!$admin) {
+            return;
+        }
+
+        $admin->notify(
+            new DistributionReportDecision(
+                (string) $distribution->id,
+                $distribution->title,
+                $status,
+                $note
+            )
+        );
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error(
+            'Gagal mengirim notifikasi hasil pemeriksaan laporan: ' .
+            $e->getMessage()
+        );
+    }
+}
 public function edit(string $id)
 {
     $distribution = DB::table('distributions')
@@ -880,7 +922,7 @@ public function toggleDocumentVisibility(string $id, int $documentId)
 
 public function approveReport(string $id)
 {
-    DB::transaction(function () use ($id) {
+    $distribution = DB::transaction(function () use ($id) {
         $distribution = DB::table('distributions')
             ->where('id', $id)
             ->lockForUpdate()
@@ -951,8 +993,12 @@ public function approveReport(string $id)
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        return $distribution;
     });
-
+    $this->notifyReportApplicant(
+        $distribution,
+        'approved'
+    );
     return redirect()
         ->route('superadmin.distributions.show', $id)
         ->with('success', 'Laporan penyaluran berhasil disetujui.');
@@ -966,7 +1012,7 @@ public function requestRevision(Request $request, string $id)
         'revision_note' => ['required', 'string', 'min:5', 'max:2000'],
     ]);
 
-    DB::transaction(function () use ($validated, $id) {
+    $distribution = DB::transaction(function () use ($validated, $id) {
         $distribution = DB::table('distributions')
             ->where('id', $id)
             ->lockForUpdate()
@@ -1011,8 +1057,13 @@ public function requestRevision(Request $request, string $id)
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+        return $distribution;
     });
-
+    $this->notifyReportApplicant(
+        $distribution,
+        'revision',
+        $validated['revision_note']
+    );
     return redirect()
         ->route('superadmin.distributions.show', $id)
         ->with('success', 'Laporan dikembalikan kepada Admin untuk diperbaiki.');

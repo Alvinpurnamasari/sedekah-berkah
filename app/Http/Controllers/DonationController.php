@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
 use App\Models\User;
 use App\Notifications\DonationProofSubmitted;
+use App\Notifications\DonationProofReceived;
 
 class DonationController extends Controller
 {
@@ -302,7 +303,17 @@ class DonationController extends Controller
     
                 return $donation;
             });
-    
+            // Kirim notifikasi kepada Pensedekah yang mengunggah bukti.
+            try {
+                $user->notify(
+                    new DonationProofReceived($donation)
+                );
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error(
+                    'Gagal mengirim notifikasi bukti pembayaran kepada Pensedekah: ' .
+                    $e->getMessage()
+                );
+            }
                     // Kirim notifikasi kepada seluruh Superadmin.
         try {
             $superadmins = User::whereHas('role', function ($query) {

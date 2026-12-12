@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard,
@@ -14,6 +14,8 @@ import {
     Megaphone,
     MapPinned,
     Images,
+    Bell,
+    CheckCheck,
 } from 'lucide-react';
 
 import '../../css/pensedekah.css';
@@ -100,9 +102,103 @@ export default function PensedekahLayout({
     children,
 }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [notificationOpen, setNotificationOpen] = useState(false);
+    const [notificationLoading, setNotificationLoading] = useState(false);
     const { auth } = usePage().props;
     const currentUrl = usePage().url;
     const user = auth?.user;
+
+    const fetchNotifications = useCallback(async () => {
+        try {
+            setNotificationLoading(true);
+
+            const response = await fetch('/notifications', {
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error('Gagal mengambil notifikasi.');
+            }
+
+            const result = await response.json();
+            setNotifications(result.notifications || []);
+            setUnreadCount(result.unread_count || 0);
+        } catch (error) {
+            console.error('Gagal mengambil notifikasi:', error);
+        } finally {
+            setNotificationLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchNotifications();
+        const interval = setInterval(fetchNotifications, 30000);
+        return () => clearInterval(interval);
+    }, [fetchNotifications]);
+
+    function getCsrfToken() {
+        return document.querySelector('meta[name="csrf-token"]')?.content || '';
+    }
+
+    async function markAsRead(id) {
+        const response = await fetch(`/notifications/${id}/read`, {
+            method: 'PATCH',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+        });
+
+        if (!response.ok) {
+            throw new Error(`Gagal memperbarui notifikasi: HTTP ${response.status}`);
+        }
+
+        await fetchNotifications();
+    }
+
+    async function markAllAsRead() {
+        try {
+            const response = await fetch('/notifications/read-all', {
+                method: 'PATCH',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            await fetchNotifications();
+        } catch (error) {
+            console.error('Gagal menandai semua notifikasi:', error);
+        }
+    }
+
+    async function openNotification(notification) {
+        try {
+            if (!notification.read_at) {
+                await markAsRead(notification.id);
+            }
+
+            const url = notification.data?.url || notification.data?.link;
+            setNotificationOpen(false);
+
+            if (url) {
+                router.visit(url);
+            }
+        } catch (error) {
+            console.error('Gagal membuka notifikasi:', error);
+        }
+    }
 
     const currentPath = currentUrl.split('?')[0];
 
@@ -258,6 +354,82 @@ export default function PensedekahLayout({
                         </div>
 
                         <div className="pd-header-right">
+                            <div className="pd-notification-wrapper">
+                                <button
+                                    type="button"
+                                    className="pd-notification"
+                                    title="Notifikasi"
+                                    aria-label="Buka notifikasi"
+                                    aria-expanded={notificationOpen}
+                                    onClick={() => {
+                                        setNotificationOpen(!notificationOpen);
+                                        if (!notificationOpen) fetchNotifications();
+                                    }}
+                                >
+                                    <Bell size={19} />
+                                    {unreadCount > 0 && (
+                                        <span className="pd-notification-badge">
+                                            {unreadCount > 99 ? '99+' : unreadCount}
+                                        </span>
+                                    )}
+                                </button>
+
+                                {notificationOpen && (
+                                    <div className="pd-notification-dropdown">
+                                        <div className="pd-notification-header">
+                                            <div>
+                                                <strong>Notifikasi</strong>
+                                                <small>{unreadCount} belum dibaca</small>
+                                            </div>
+                                            {unreadCount > 0 && (
+                                                <button type="button" onClick={markAllAsRead}>
+                                                    <CheckCheck size={16} />
+                                                    Baca semua
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        <div className="pd-notification-list">
+                                            {notificationLoading && notifications.length === 0 ? (
+                                                <div className="pd-notification-empty">Memuat notifikasi...</div>
+                                            ) : notifications.length === 0 ? (
+                                                <div className="pd-notification-empty">
+                                                    <Bell size={25} />
+                                                    <strong>Belum ada notifikasi</strong>
+                                                    <span>Informasi donasi dan penyaluran akan muncul di sini.</span>
+                                                </div>
+                                            ) : (
+                                                notifications.map(notification => {
+                                                    const data = notification.data || {};
+                                                    return (
+                                                        <button
+                                                            type="button"
+                                                            key={notification.id}
+                                                            className={`pd-notification-item ${!notification.read_at ? 'unread' : ''}`}
+                                                            onClick={() => openNotification(notification)}
+                                                        >
+                                                            {!notification.read_at && <span className="pd-notification-dot" />}
+                                                            <span className="pd-notification-content">
+                                                                <strong>{data.title || 'Informasi'}</strong>
+                                                                <span>{data.message || data.description || 'Ada aktivitas baru.'}</span>
+                                                                <small>
+                                                                    {notification.created_at
+                                                                        ? new Date(notification.created_at).toLocaleString('id-ID', {
+                                                                            day: '2-digit', month: 'short', year: 'numeric',
+                                                                            hour: '2-digit', minute: '2-digit',
+                                                                        })
+                                                                        : ''}
+                                                                </small>
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
                             <div className="pd-user-info">
                                 <strong>{user?.name || 'Pensedekah'}</strong>
                                 <small>{user?.email || ''}</small>
