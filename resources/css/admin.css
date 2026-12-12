@@ -1888,3 +1888,217 @@
         flex-direction: column;
     }
 }
+
+/* ========================================
+   NOTIFIKASI ADMIN
+======================================== */
+
+.ad-notification-wrapper {
+    position: relative;
+}
+
+.ad-notification {
+    position: relative;
+    cursor: pointer;
+    transition: background .2s, border-color .2s;
+}
+
+.ad-notification:hover {
+    background: #f0f8f3;
+    border-color: #c9e5d4;
+}
+
+.ad-notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 17px;
+    height: 17px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    border: 2px solid #fff;
+    border-radius: 20px;
+    background: #e54848;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+}
+
+.ad-notification-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    z-index: 1100;
+    width: 360px;
+    max-width: calc(100vw - 30px);
+    overflow: hidden;
+    border: 1px solid #e5ece8;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 12px 35px rgba(20, 60, 40, .14);
+}
+
+.ad-notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 16px;
+    border-bottom: 1px solid #edf1ee;
+}
+
+.ad-notification-header strong {
+    color: #203c30;
+    font-size: 14px;
+}
+
+.ad-notification-header button {
+    border: 0;
+    background: transparent;
+    color: #087b58;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ad-notification-header button:hover {
+    text-decoration: underline;
+}
+
+.ad-notification-list {
+    max-height: 380px;
+    overflow-y: auto;
+}
+
+.ad-notification-item {
+    position: relative;
+    display: flex;
+    gap: 11px;
+    width: 100%;
+    padding: 14px 16px;
+    border: 0;
+    border-bottom: 1px solid #f0f3f1;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.ad-notification-item:hover {
+    background: #f6faf7;
+}
+
+.ad-notification-item.unread {
+    background: #f0f8f3;
+}
+
+.ad-notification-item.unread:hover {
+    background: #e8f4ec;
+}
+
+.ad-notification-dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    margin-top: 5px;
+    border-radius: 50%;
+    background: #15966b;
+}
+
+.ad-notification-item:not(.unread) .ad-notification-dot {
+    background: #dce5df;
+}
+
+.ad-notification-content {
+    min-width: 0;
+    flex: 1;
+}
+
+.ad-notification-content strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #294b3d;
+    font-size: 12px;
+}
+
+.ad-notification-content p {
+    margin: 0;
+    color: #71877b;
+    font-size: 11px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.ad-notification-content small {
+    display: block;
+    margin-top: 7px;
+    color: #9aa9a0;
+    font-size: 10px;
+}
+
+.ad-notification-empty {
+    padding: 35px 18px;
+    color: #91a198;
+    font-size: 12px;
+    text-align: center;
+}
+
+@media (max-width: 480px) {
+    .ad-notification-dropdown {
+        position: fixed;
+        top: 75px;
+        right: 10px;
+        width: calc(100vw - 20px);
+        max-width: none;
+    }
+
+    .ad-notification-list {
+        max-height: 65vh;
+    }
+}
+/* ========================================
+   PERBAIKAN TATA LETAK DROPDOWN NOTIFIKASI
+======================================== */
+
+/* Header dropdown */
+.ad-notification-header > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.ad-notification-header small {
+    color: #91a198;
+    font-size: 11px;
+}
+
+/* Konten notifikasi kosong */
+.ad-notification-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 35px 20px;
+    color: #91a198;
+    font-size: 12px;
+    text-align: center;
+}
+
+.ad-notification-empty svg {
+    color: #a5b5ab;
+    margin-bottom: 3px;
+}
+
+.ad-notification-empty strong {
+    color: #405c4d;
+    font-size: 13px;
+}
+
+.ad-notification-empty span {
+    color: #91a198;
+    font-size: 11px;
+    line-height: 1.5;
+}

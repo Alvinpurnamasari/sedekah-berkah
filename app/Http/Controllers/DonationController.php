@@ -10,6 +10,8 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Storage;
+use App\Models\User;
+use App\Notifications\DonationProofSubmitted;
 
 class DonationController extends Controller
 {
@@ -301,6 +303,26 @@ class DonationController extends Controller
                 return $donation;
             });
     
+                    // Kirim notifikasi kepada seluruh Superadmin.
+        try {
+            $superadmins = User::whereHas('role', function ($query) {
+                $query->where('name', 'superadmin');
+            })->get();
+
+            foreach ($superadmins as $superadmin) {
+                $superadmin->notify(
+                    new DonationProofSubmitted(
+                        $donation,
+                        $data['payment_method']
+                    )
+                );
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error(
+                'Gagal mengirim notifikasi bukti pembayaran: ' . $e->getMessage()
+            );
+        }
+        
             return response()->json([
                 'success' => true,
                 'message' => 'Bukti pembayaran berhasil dikirim. Donasi menunggu verifikasi admin.',

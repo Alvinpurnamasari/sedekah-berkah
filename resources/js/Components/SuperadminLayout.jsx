@@ -71,6 +71,11 @@ useEffect(() => {
     return () => clearInterval(interval);
 }, [fetchNotifications]);
 
+function getCsrfToken() {
+    return document.querySelector(
+        'meta[name="csrf-token"]'
+    )?.content || '';
+}
 async function markAsRead(id) {
     try {
         const response = await fetch(`/notifications/${id}/read`, {
@@ -78,18 +83,28 @@ async function markAsRead(id) {
             headers: {
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN':
-                    document.querySelector('meta[name="csrf-token"]')?.content || '',
+                'X-CSRF-TOKEN': getCsrfToken(),
             },
         });
 
         if (!response.ok) {
-            throw new Error('Gagal memperbarui notifikasi.');
+            const errorText = await response.text();
+        
+            console.error('Detail kegagalan notifikasi:', {
+                status: response.status,
+                statusText: response.statusText,
+                response: errorText,
+            });
+        
+            throw new Error(
+                `Gagal memperbarui notifikasi. HTTP ${response.status}`
+            );
         }
-
         await fetchNotifications();
     } catch (error) {
-        console.error(error);
+        console.error('Gagal menandai notifikasi:', error);
+        alert('Notifikasi gagal ditandai. Periksa Console browser.');
+        throw error;
     }
 }
 
@@ -100,8 +115,7 @@ async function markAllAsRead() {
             headers: {
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN':
-                    document.querySelector('meta[name="csrf-token"]')?.content || '',
+                'X-CSRF-TOKEN': getCsrfToken(),
             },
         });
 
@@ -115,9 +129,9 @@ async function markAllAsRead() {
     }
 }
 
-function openNotification(notification) {
+async function openNotification(notification) {
     if (!notification.read_at) {
-        markAsRead(notification.id);
+        await markAsRead(notification.id);
     }
 
     const url =

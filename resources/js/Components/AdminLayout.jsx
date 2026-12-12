@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Head, router } from '@inertiajs/react';
 import {
     LayoutDashboard,
@@ -16,6 +16,7 @@ import {
     X,
     Bell,
     ClipboardList,
+    CheckCheck,
 } from 'lucide-react';
 
 import '../../css/admin.css';
@@ -83,7 +84,132 @@ export default function AdminLayout({
     children = null,
 }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
-
+    const [notifications, setNotifications] = useState([]);
+    const [unreadCount, setUnreadCount] = useState(0);
+    const [notificationOpen, setNotificationOpen] = useState(false);
+    const [notificationLoading, setNotificationLoading] = useState(false);
+    
+    const fetchNotifications = useCallback(async () => {
+        try {
+            setNotificationLoading(true);
+    
+            const response = await fetch('/notifications', {
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+    
+            if (!response.ok) {
+                throw new Error('Gagal mengambil notifikasi.');
+            }
+    
+            const result = await response.json();
+    
+            setNotifications(result.notifications || []);
+            setUnreadCount(result.unread_count || 0);
+        } catch (error) {
+            console.error('Gagal mengambil notifikasi:', error);
+        } finally {
+            setNotificationLoading(false);
+        }
+    }, []);
+    
+    useEffect(() => {
+        fetchNotifications();
+    
+        const interval = setInterval(fetchNotifications, 30000);
+    
+        return () => clearInterval(interval);
+    }, [fetchNotifications]);
+    
+    function getCsrfToken() {
+        return document.querySelector(
+            'meta[name="csrf-token"]'
+        )?.content || '';
+    }
+    
+    async function markAsRead(id) {
+        const response = await fetch(`/notifications/${id}/read`, {
+            method: 'PATCH',
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': getCsrfToken(),
+            },
+        });
+    
+        if (!response.ok) {
+            throw new Error(`Gagal memperbarui notifikasi: HTTP ${response.status}`);
+        }
+    
+        await fetchNotifications();
+    }
+    
+    async function markAllAsRead() {
+        try {
+            const response = await fetch('/notifications/read-all', {
+                method: 'PATCH',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': getCsrfToken(),
+                },
+            });
+    
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+    
+            await fetchNotifications();
+        } catch (error) {
+            console.error('Gagal menandai semua notifikasi:', error);
+        }
+    }
+    
+    async function openNotification(notification) {
+        try {
+            if (!notification.read_at) {
+                await markAsRead(notification.id);
+            }
+    
+            const url = notification.data?.url || notification.data?.link;
+    
+            setNotificationOpen(false);
+    
+            if (url) {
+                router.visit(url);
+            }
+        } catch (error) {
+            console.error('Gagal membuka notifikasi:', error);
+        }
+    }
+    
+    async function handleNotificationClick(notification) {
+        if (!notification.read_at) {
+            await markAsRead(notification.id);
+        }
+    
+        setNotificationOpen(false);
+    
+        const url = notification.data?.url;
+    
+        if (url) {
+            router.visit(url);
+        }
+    }
+    
+    function formatNotificationDate(date) {
+        if (!date) return '';
+    
+        return new Date(date).toLocaleString('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    }
     function navigate(item) {
         if (item.url) {
             router.visit(item.url);
@@ -215,13 +341,105 @@ export default function AdminLayout({
                                 Area Admin
                             </span>
 
+                            <div className="ad-notification-wrapper">
                             <button
+                                type="button"
                                 className="ad-notification"
                                 title="Notifikasi"
-                                type="button"
+                                onClick={() => {
+                                    setNotificationOpen(!notificationOpen);
+
+                                    if (!notificationOpen) {
+                                        fetchNotifications();
+                                    }
+                                }}
                             >
                                 <Bell size={19} />
+
+                                {unreadCount > 0 && (
+                                    <span className="ad-notification-badge">
+                                        {unreadCount > 99 ? '99+' : unreadCount}
+                                    </span>
+                                )}
                             </button>
+
+                            {notificationOpen && (
+                                <div className="ad-notification-dropdown">
+                                    <div className="ad-notification-header">
+                                        <div>
+                                            <strong>Notifikasi</strong>
+                                            <small>{unreadCount} belum dibaca</small>
+                                        </div>
+
+                                        {unreadCount > 0 && (
+                                            <button type="button" onClick={markAllAsRead}>
+                                                <CheckCheck size={16} />
+                                                Baca semua
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="ad-notification-list">
+                                        {notificationLoading && notifications.length === 0 ? (
+                                            <div className="ad-notification-empty">
+                                                Memuat notifikasi...
+                                            </div>
+                                        ) : notifications.length === 0 ? (
+                                            <div className="ad-notification-empty">
+                                                <Bell size={25} />
+                                                <strong>Belum ada notifikasi</strong>
+                                                <span>Aktivitas terbaru akan muncul di sini.</span>
+                                            </div>
+                                        ) : (
+                                            notifications.map(notification => {
+                                                const data = notification.data || {};
+
+                                                return (
+                                                    <button
+                                                        type="button"
+                                                        key={notification.id}
+                                                        className={`ad-notification-item ${
+                                                            !notification.read_at ? 'unread' : ''
+                                                        }`}
+                                                        onClick={() => openNotification(notification)}
+                                                    >
+                                                        {!notification.read_at && (
+                                                            <span className="ad-notification-dot" />
+                                                        )}
+
+                                                        <div className="ad-notification-content">
+                                                            <strong>
+                                                                {data.title || 'Informasi'}
+                                                            </strong>
+
+                                                            <p>
+                                                                {data.message ||
+                                                                    data.description ||
+                                                                    'Ada aktivitas baru.'}
+                                                            </p>
+
+                                                            <small>
+                                                                {notification.created_at
+                                                                    ? new Date(
+                                                                        notification.created_at
+                                                                    ).toLocaleString('id-ID', {
+                                                                        day: '2-digit',
+                                                                        month: 'short',
+                                                                        year: 'numeric',
+                                                                        hour: '2-digit',
+                                                                        minute: '2-digit',
+                                                                    })
+                                                                    : ''}
+                                                            </small>
+                                                        </div>
+                                                    </button>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
 
                             <div className="ad-avatar">AD</div>
                         </div>
