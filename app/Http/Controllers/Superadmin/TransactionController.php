@@ -13,6 +13,9 @@ use App\Models\PaymentStatusHistory;
 use App\Services\Finance\JournalService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
+use App\Models\User;
+use App\Notifications\DonationPaymentApproved;
+use App\Notifications\DonationProofRejected;
 
 class TransactionController extends Controller
 {
@@ -311,11 +314,14 @@ public function approveProof(
         // Ambil dan kunci transaksi pembayaran manual.
         $payment = DB::table('payment_transactions')
             ->where('donation_id', $id)
-            ->where('provider', 'manual_bank_transfer')
+            ->whereIn('provider', [
+                'manual_bank_transfer',
+                'manual_ewallet',
+                'manual_qris',
+            ])
             ->orderByDesc('created_at')
             ->lockForUpdate()
             ->first();
-
         if (!$payment || $payment->status !== 'pending') {
             throw ValidationException::withMessages([
                 'proof' => 'Transaksi pembayaran manual tidak ditemukan atau sudah diproses.',
@@ -440,13 +446,20 @@ public function approveProof(
                 'updated_at' => now(),
             ]);
 
+        // Tentukan metode pembayaran berdasarkan provider jika payment_method kosong.
+        $resolvedPaymentMethod = $payment->payment_method ?: match ($payment->provider) {
+            'manual_ewallet' => 'ewallet',
+            'manual_qris' => 'qris',
+            default => 'bank_transfer',
+        };
+
         // Perbarui transaksi pembayaran.
         DB::table('payment_transactions')
             ->where('id', $payment->id)
             ->update([
                 'status' => 'paid',
                 'paid_at' => now(),
-                'payment_method' => $payment->payment_method ?: 'bank_transfer',
+                'payment_method' => $resolvedPaymentMethod,
                 'updated_at' => now(),
             ]);
 
@@ -457,7 +470,7 @@ public function approveProof(
             'new_status' => 'paid',
             'provider_status' => 'manual_superadmin_verified',
             'transaction_id' => $payment->transaction_id,
-            'payment_method' => $payment->payment_method ?: 'bank_transfer',
+            'payment_method' => $resolvedPaymentMethod,
             'metadata' => [
                 'verified_by' => $userId,
                 'journal_id' => $postedJournal->id,
@@ -481,6 +494,41 @@ public function approveProof(
             'ip_address' => $request->ip(),
         ]);
     });
+    // Kirim notifikasi kepada Pensedekah setelah transaksi berhasil.
+    try {
+        $donationData = DB::table('donations')
+            ->where('id', $id)
+            ->first(['user_id', 'donor_email', 'donation_code']);
+
+        if ($donationData) {
+            // Utamakan user_id. Jika kosong, cocokkan email donatur.
+            $donor = $donationData->user_id
+                ? User::find($donationData->user_id)
+                : null;
+
+            if (!$donor && !empty($donationData->donor_email)) {
+                $donor = User::where('email', $donationData->donor_email)->first();
+            }
+
+            if ($donor) {
+                $donor->notify(
+                    new DonationPaymentApproved(
+                        (string) $id,
+                        $donationData->donation_code
+                    )
+                );
+            } else {
+                \Illuminate\Support\Facades\Log::warning(
+                    'Notifikasi pembayaran berhasil tidak dikirim karena akun Pensedekah tidak ditemukan. Donasi: ' . $id
+                );
+            }
+        }
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error(
+            'Gagal mengirim notifikasi pembayaran berhasil: ' .
+            $e->getMessage()
+        );
+    }
 
     return redirect()
         ->route('superadmin.transactions.show', $id)
@@ -535,7 +583,11 @@ public function rejectProof(Request $request, string $id)
 
         $payment = DB::table('payment_transactions')
             ->where('donation_id', $id)
-            ->where('provider', 'manual_bank_transfer')
+            ->whereIn('provider', [
+                'manual_bank_transfer',
+                'manual_ewallet',
+                'manual_qris',
+            ])
             ->orderByDesc('created_at')
             ->lockForUpdate()
             ->first();
@@ -571,6 +623,42 @@ public function rejectProof(Request $request, string $id)
             'ip_address' => $request->ip(),
         ]);
     });
+    // Kirim notifikasi penolakan bukti kepada Pensedekah.
+    try {
+        $donationData = DB::table('donations')
+            ->where('id', $id)
+            ->first(['user_id', 'donor_email', 'donation_code', 'verification_note']);
+
+        if ($donationData) {
+            // Utamakan user_id. Jika kosong, cocokkan email donatur.
+            $donor = $donationData->user_id
+                ? User::find($donationData->user_id)
+                : null;
+
+            if (!$donor && !empty($donationData->donor_email)) {
+                $donor = User::where('email', $donationData->donor_email)->first();
+            }
+
+            if ($donor) {
+                $donor->notify(
+                    new DonationProofRejected(
+                        (string) $id,
+                        $donationData->donation_code,
+                        $donationData->verification_note ?? $data['reason']
+                    )
+                );
+            } else {
+                \Illuminate\Support\Facades\Log::warning(
+                    'Notifikasi penolakan bukti tidak dikirim karena akun Pensedekah tidak ditemukan. Donasi: ' . $id
+                );
+            }
+        }
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error(
+            'Gagal mengirim notifikasi penolakan bukti pembayaran: ' .
+            $e->getMessage()
+        );
+    }
 
     return redirect()
         ->route('superadmin.transactions.show', $id)

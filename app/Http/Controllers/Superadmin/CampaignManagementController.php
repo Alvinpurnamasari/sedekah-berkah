@@ -116,11 +116,12 @@ private function getCampaignLedgerAccounts()
     {
         return Inertia::render('Superadmin/Campaigns/Form', [
             'campaign' => null,
-            'categories' => CampaignCategory::orderBy('name')->get(),
+            'categories' => CampaignCategory::with('ledgerAccount')
+                ->orderBy('name')
+                ->get(),
             'beneficiaryTargets' => BeneficiaryTarget::where('is_active', true)
                 ->orderBy('name')
                 ->get(),
-            'ledgerAccounts' => $this->getCampaignLedgerAccounts(),
         ]);
     }
 
@@ -131,6 +132,9 @@ private function getCampaignLedgerAccounts()
 public function store(Request $request)
 {
     $data = $this->validateCampaign($request);
+    $data['ledger_account_id'] = $this->resolveLedgerAccountId(
+        (int) $data['category_id']
+    );
     $newImagePath = null;
 
     try {
@@ -181,11 +185,12 @@ public function store(Request $request)
 
         return Inertia::render('Superadmin/Campaigns/Form', [
             'campaign' => $campaign,
-            'categories' => CampaignCategory::orderBy('name')->get(),
+            'categories' => CampaignCategory::with('ledgerAccount')
+                ->orderBy('name')
+                ->get(),
             'beneficiaryTargets' => BeneficiaryTarget::where('is_active', true)
                 ->orderBy('name')
                 ->get(),
-            'ledgerAccounts' => $this->getCampaignLedgerAccounts(),
         ]);
         
     }
@@ -205,6 +210,9 @@ public function update(Request $request, string $id)
     );
 
     $data = $this->validateCampaign($request);
+    $data['ledger_account_id'] = $this->resolveLedgerAccountId(
+        (int) $data['category_id']
+    );
 
     $oldImagePath = $campaign->image;
     $newImagePath = null;
@@ -304,14 +312,7 @@ public function update(Request $request, string $id)
                 'string',
                 'max:255',
             ],
-            'ledger_account_id' => [
-                'required',
-                'uuid',
-                Rule::exists('ledger_accounts', 'id')
-                    ->where('is_active', true)
-                    ->where('fund_group', 'program')
-                    ->whereIn('code', ['2001', '3001', '3002', '3003']),
-            ],
+           
             'beneficiary_targets' => [
                 'nullable',
                 'array',
@@ -569,5 +570,27 @@ public function update(Request $request, string $id)
             'updated_at' => now(),
         ]);
     }
+/**
+ * Menentukan akun buku besar berdasarkan kategori.
+ */
+private function resolveLedgerAccountId(int $categoryId): string
+{
+    $category = CampaignCategory::with('ledgerAccount')
+        ->findOrFail($categoryId);
 
+    $account = $category->ledgerAccount;
+
+    if (
+        !$account ||
+        !$account->is_active ||
+        $account->fund_group !== 'program' ||
+        $account->account_type !== 'equity'
+    ) {
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            'category_id' => 'Kategori ini belum memiliki akun buku besar yang aktif.',
+        ]);
+    }
+
+    return $account->id;
+}
 }

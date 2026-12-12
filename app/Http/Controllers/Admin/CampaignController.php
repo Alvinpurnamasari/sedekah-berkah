@@ -148,6 +148,10 @@ public function store(Request $request)
 
     $data = $this->validateCampaign($request);
 
+    $data['ledger_account_id'] = $this->resolveLedgerAccountId(
+        (int) $data['category_id']
+    );
+
     $newImagePath = null;
 
     try {
@@ -256,6 +260,10 @@ public function update(Request $request, string $id)
     );
 
     $data = $this->validateCampaign($request);
+
+    $data['ledger_account_id'] = $this->resolveLedgerAccountId(
+        (int) $data['category_id']
+    );
 
     $oldImagePath = $campaign->image;
     $newImagePath = null;
@@ -493,6 +501,33 @@ private function makeUniqueSlug(string $title, ?string $ignoreId = null): string
     }
 
     return $slug;
+}
+
+/**
+ * Menentukan akun buku besar berdasarkan kategori program.
+ */
+/**
+ * Menentukan akun buku besar berdasarkan relasi kategori.
+ */
+private function resolveLedgerAccountId(int $categoryId): string
+{
+    $category = CampaignCategory::with('ledgerAccount')
+        ->findOrFail($categoryId);
+
+    $account = $category->ledgerAccount;
+
+    if (
+        !$account ||
+        !$account->is_active ||
+        $account->fund_group !== 'program' ||
+        $account->account_type !== 'equity'
+    ) {
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            'category_id' => 'Kategori ini belum memiliki akun buku besar yang aktif.',
+        ]);
+    }
+
+    return $account->id;
 }
 /**
  * Mencatat aktivitas kampanye ke audit log.

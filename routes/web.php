@@ -401,7 +401,13 @@ Route::middleware('auth')->group(function () {
         ])
             ->middleware('throttle:5,1')
             ->name('pensedekah.donations.upload-proof');
-
+        
+        Route::post('/api/v1/donations/{code}/proof/resubmit', [
+                \App\Http\Controllers\DonationController::class,
+                'resubmitProof'
+            ])
+                ->middleware('throttle:5,1')
+                ->name('pensedekah.donations.resubmit-proof');
         // Dashboard Pensedekah
         Route::get('/akun', [DashboardController::class, 'index'])
             ->name('pensedekah.dashboard');

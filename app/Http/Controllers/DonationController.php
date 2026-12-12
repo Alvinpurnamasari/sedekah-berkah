@@ -354,7 +354,84 @@ class DonationController extends Controller
             throw $e;
         }
     }
-    
+    public function resubmitProof(Request $request, string $code)
+{
+    $user = $request->user();
+
+    $data = $request->validate([
+        'proof' => 'required|image|mimes:jpg,jpeg,png|max:2048',
+    ], [
+        'proof.required' => 'Bukti pembayaran wajib diunggah.',
+        'proof.image' => 'File harus berupa gambar.',
+        'proof.mimes' => 'Format bukti harus JPG, JPEG, atau PNG.',
+        'proof.max' => 'Ukuran bukti maksimal 2 MB.',
+    ]);
+
+    $donation = Donation::where('donation_code', $code)
+        ->where('user_id', $user->id)
+        ->where('is_simulated', false)
+        ->where('proof_status', 'rejected')
+        ->where('payment_status', 'pending')
+        ->firstOrFail();
+
+    $newPath = Storage::disk('local')->putFile(
+        'donation-proofs',
+        $data['proof']
+    );
+
+    if (!$newPath) {
+        throw new \RuntimeException('Gagal menyimpan bukti pembayaran.');
+    }
+
+    try {
+        $oldPath = DB::transaction(function () use ($donation, $newPath) {
+            $lockedDonation = Donation::whereKey($donation->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                $lockedDonation->proof_status !== 'rejected' ||
+                $lockedDonation->payment_status !== 'pending'
+            ) {
+                throw ValidationException::withMessages([
+                    'proof' => 'Donasi ini tidak dapat mengunggah ulang bukti.',
+                ]);
+            }
+
+            $oldPath = $lockedDonation->transfer_proof;
+
+            $lockedDonation->update([
+                'transfer_proof' => $newPath,
+                'proof_status' => 'pending',
+                'proof_uploaded_at' => now(),
+                'verified_by' => null,
+                'verified_at' => null,
+                'verification_note' => null,
+            ]);
+
+            return $oldPath;
+        });
+
+        if ($oldPath && Storage::disk('local')->exists($oldPath)) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Bukti pembayaran berhasil diunggah ulang.',
+            'data' => [
+                'donation_code' => $donation->donation_code,
+                'proof_status' => 'pending',
+            ],
+        ]);
+    } catch (\Throwable $e) {
+        if (Storage::disk('local')->exists($newPath)) {
+            Storage::disk('local')->delete($newPath);
+        }
+
+        throw $e;
+    }
+}
     public function status(string $code)
     {
         $donation = Donation::where('donation_code', $code)

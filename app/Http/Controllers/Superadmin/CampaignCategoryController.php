@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use App\Models\LedgerAccount;
 
 class CampaignCategoryController extends Controller
 {
@@ -39,15 +40,44 @@ class CampaignCategoryController extends Controller
                 'unique:campaign_categories,name',
             ],
         ]);
-
-        CampaignCategory::create([
-            'name' => $data['name'],
-            'slug' => $this->makeUniqueSlug($data['name']),
-        ]);
-
+    
+        DB::transaction(function () use ($data) {
+            // Cari kode akun program terbesar.
+            $lastCode = LedgerAccount::where('fund_group', 'program')
+                ->where('account_type', 'equity')
+                ->where('code', 'like', '3%')
+                ->lockForUpdate()
+                ->orderByDesc('code')
+                ->value('code');
+    
+            $nextNumber = $lastCode
+                ? ((int) $lastCode + 1)
+                : 3001;
+    
+            $code = (string) $nextNumber;
+    
+            // Buat akun buku besar otomatis.
+            $account = LedgerAccount::create([
+                'code' => $code,
+                'name' => 'Dana Program ' . $data['name'],
+                'account_type' => 'equity',
+                'fund_group' => 'program',
+                'normal_balance' => 'credit',
+                'description' => 'Dana yang diperuntukkan bagi program ' . $data['name'] . '.',
+                'is_active' => true,
+            ]);
+    
+            // Buat kategori dan hubungkan ke akun.
+            CampaignCategory::create([
+                'name' => $data['name'],
+                'slug' => $this->makeUniqueSlug($data['name']),
+                'ledger_account_id' => $account->id,
+            ]);
+        });
+    
         return redirect()
             ->route('superadmin.campaign-categories.index')
-            ->with('success', 'Kategori program berhasil ditambahkan.');
+            ->with('success', 'Kategori dan akun buku besar berhasil ditambahkan.');
     }
 
     /**
@@ -56,7 +86,7 @@ class CampaignCategoryController extends Controller
     public function update(Request $request, int $id)
     {
         $category = CampaignCategory::findOrFail($id);
-
+    
         $data = $request->validate([
             'name' => [
                 'required',
@@ -66,15 +96,25 @@ class CampaignCategoryController extends Controller
                     ->ignore($category->id),
             ],
         ]);
-
-        $category->update([
-            'name' => $data['name'],
-            'slug' => $this->makeUniqueSlug(
-                $data['name'],
-                $category->id
-            ),
-        ]);
-
+    
+        DB::transaction(function () use ($category, $data) {
+            $category->update([
+                'name' => $data['name'],
+                'slug' => $this->makeUniqueSlug(
+                    $data['name'],
+                    $category->id
+                ),
+            ]);
+    
+            // Perbarui nama akun mengikuti nama kategori.
+            if ($category->ledgerAccount) {
+                $category->ledgerAccount->update([
+                    'name' => 'Dana Program ' . $data['name'],
+                    'description' => 'Dana yang diperuntukkan bagi program ' . $data['name'] . '.',
+                ]);
+            }
+        });
+    
         return redirect()
             ->route('superadmin.campaign-categories.index')
             ->with('success', 'Kategori program berhasil diperbarui.');
@@ -92,11 +132,18 @@ class CampaignCategoryController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($lockedCategory->campaigns()->exists()) {
-                return false;
-            }
-
-            $lockedCategory->delete();
+                if ($lockedCategory->campaigns()->exists()) {
+                    return false;
+                }
+                
+                // Nonaktifkan akun buku besar agar riwayat keuangan tetap tersimpan.
+                if ($lockedCategory->ledgerAccount) {
+                    $lockedCategory->ledgerAccount->update([
+                        'is_active' => false,
+                    ]);
+                }
+                
+                $lockedCategory->delete();
 
             return true;
         });

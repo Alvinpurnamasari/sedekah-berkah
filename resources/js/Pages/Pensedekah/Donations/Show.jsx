@@ -186,6 +186,54 @@ export default function Show({ donation }) {
             }
         };
 
+        const handleResubmitProof = async (event) => {
+            event.preventDefault();
+        
+            if (!proofFile) {
+                setUploadError('Silakan pilih bukti pembayaran yang baru.');
+                return;
+            }
+        
+            const formData = new FormData();
+            formData.append('proof', proofFile);
+        
+            setUploading(true);
+            setUploadError('');
+            setUploadSuccess('');
+        
+            try {
+                const response = await axios.post(
+                    `/api/v1/donations/${encodeURIComponent(donation.donation_code)}/proof/resubmit`,
+                    formData,
+                    {
+                        headers: {
+                            Accept: 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    }
+                );
+        
+                setProofStatus('pending');
+                setProofUploadedAt(new Date().toISOString());
+                setProofFile(null);
+        
+                setUploadSuccess(
+                    response.data.message ||
+                    'Bukti pembayaran berhasil diunggah ulang.'
+                );
+            } catch (error) {
+                const result = error.response?.data;
+        
+                setUploadError(
+                    result?.errors?.proof?.[0] ||
+                    result?.message ||
+                    'Gagal mengunggah ulang bukti pembayaran.'
+                );
+            } finally {
+                setUploading(false);
+            }
+        };
+        
     return (
         <PensedekahLayout title="Detail Donasi">
             <div style={{
@@ -476,7 +524,8 @@ export default function Show({ donation }) {
                                     Belum ada bukti pembayaran yang diunggah.
                                 </p>
 
-                                {donation.payment_status === 'pending' && (
+                                {donation.payment_status === 'pending' &&
+                                     proofStatus !== 'rejected' && (
                                     <form onSubmit={handleUploadProof}>
                                         <div style={{
                                             background: '#f8fafc',
@@ -562,6 +611,96 @@ export default function Show({ donation }) {
                                 )}
                             </>
                         )}
+
+                        {proofStatus === 'rejected' &&
+                            donation.payment_status === 'pending' && (
+                                <div style={{
+                                    marginTop: 20,
+                                    padding: 20,
+                                    background: '#fff7ed',
+                                    border: '1px solid #fed7aa',
+                                    borderRadius: 10,
+                                }}>
+                                    <h4 style={{
+                                        color: '#c2410c',
+                                        marginTop: 0,
+                                    }}>
+                                        Unggah Ulang Bukti Pembayaran
+                                    </h4>
+
+                                    <p style={{
+                                        color: '#9a3412',
+                                        fontSize: 14,
+                                    }}>
+                                        Bukti pembayaran sebelumnya ditolak.
+                                        Silakan unggah bukti pembayaran yang benar.
+                                    </p>
+
+                                    <form onSubmit={handleResubmitProof}>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png"
+                                            onChange={(event) => {
+                                                setProofFile(event.target.files?.[0] || null);
+                                                setUploadError('');
+                                                setUploadSuccess('');
+                                            }}
+                                            disabled={uploading}
+                                            style={{
+                                                display: 'block',
+                                                width: '100%',
+                                                marginBottom: 12,
+                                            }}
+                                        />
+
+                                        <p style={{
+                                            color: '#64748b',
+                                            fontSize: 12,
+                                        }}>
+                                            Format JPG, JPEG, atau PNG. Maksimal 2 MB.
+                                        </p>
+
+                                        {proofFile && (
+                                            <p>
+                                                File dipilih: <strong>{proofFile.name}</strong>
+                                            </p>
+                                        )}
+
+                                        {uploadError && (
+                                            <p style={{ color: '#dc2626', fontSize: 13 }}>
+                                                {uploadError}
+                                            </p>
+                                        )}
+
+                                        {uploadSuccess && (
+                                            <p style={{ color: '#15803d', fontSize: 13 }}>
+                                                {uploadSuccess}
+                                            </p>
+                                        )}
+
+                                        <button
+                                            type="submit"
+                                            disabled={uploading || !proofFile}
+                                            style={{
+                                                background: uploading || !proofFile
+                                                    ? '#94a3b8'
+                                                    : '#176b45',
+                                                color: '#fff',
+                                                border: 'none',
+                                                borderRadius: 8,
+                                                padding: '12px 20px',
+                                                fontWeight: 600,
+                                                cursor: uploading || !proofFile
+                                                    ? 'not-allowed'
+                                                    : 'pointer',
+                                            }}
+                                        >
+                                            {uploading ? 'Mengunggah...' : 'Kirim Bukti Baru'}
+                                        </button>
+                                    </form>
+                                </div>
+                            )}
+
                     </div>
 
                     {donation.verification_note && (
