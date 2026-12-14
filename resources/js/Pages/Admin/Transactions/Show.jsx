@@ -58,7 +58,7 @@ export default function TransactionShow({
         Number(transaction.operational_support || 0);
 
     return (
-        <AdminLayout activeMenu="transactions">
+        <AdminLayout  title="Detail Transaksi" activeMenu="transactions">
             <Head title={`Detail ${transaction.donation_code}`} />
 
             <div className="st-page">

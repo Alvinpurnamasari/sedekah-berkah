@@ -30,7 +30,38 @@ use App\Http\Controllers\Admin\BeneficiaryTargetController as AdminBeneficiaryTa
 use App\Http\Controllers\Superadmin\BeneficiaryTargetController as SuperadminBeneficiaryTargetController;
 use App\Http\Controllers\Superadmin\GoodnessStoryController as SuperadminGoodnessStoryController;
 use App\Http\Controllers\Superadmin\CampaignCategoryController;
+use App\Http\Controllers\AccountProfileController;
 
+// Profil Admin
+Route::middleware(['auth', 'role:admin'])
+    ->prefix('admin/profil')
+    ->name('admin.profile.')
+    ->group(function () {
+        Route::get('/', [AccountProfileController::class, 'edit'])
+            ->name('edit');
+
+        Route::put('/', [AccountProfileController::class, 'update'])
+            ->name('update');
+
+        Route::put('/password', [AccountProfileController::class, 'updatePassword'])
+            ->name('password');
+    });
+
+// Profil Superadmin
+Route::middleware(['auth', 'role:superadmin'])
+    ->prefix('superadmin/profil')
+    ->name('superadmin.profile.')
+    ->group(function () {
+        Route::get('/', [AccountProfileController::class, 'edit'])
+            ->name('edit');
+
+        Route::put('/', [AccountProfileController::class, 'update'])
+            ->name('update');
+
+        Route::put('/password', [AccountProfileController::class, 'updatePassword'])
+            ->name('password');
+    });
+    
 Route::get('/', function () {
     // Total sedekah dari donasi nyata yang sudah dibayar.
     $totalSedekah = (int) DB::table('donations')
@@ -63,164 +94,164 @@ Route::get('/', function () {
         ")
         ->value('total');
 
-// Ambil penyaluran yang sudah selesai, disetujui, dan dipublikasikan.
-$publishedDistributions = DB::table('distributions')
-    ->where('status', 'completed')
-    ->where('report_status', 'approved')
-    ->where('is_published', true)
-    ->where('is_simulated', false)
-    ->get(['id', 'campaign_id', 'total_cost']);
+    // Ambil penyaluran yang sudah selesai, disetujui, dan dipublikasikan.
+    $publishedDistributions = DB::table('distributions')
+        ->where('status', 'completed')
+        ->where('report_status', 'approved')
+        ->where('is_published', true)
+        ->where('is_simulated', false)
+        ->get(['id', 'campaign_id', 'total_cost']);
 
-$reportIds = $publishedDistributions->pluck('id');
+    $reportIds = $publishedDistributions->pluck('id');
 
-$campaignIds = $publishedDistributions
-    ->pluck('campaign_id')
-    ->filter()
-    ->unique()
+    $campaignIds = $publishedDistributions
+        ->pluck('campaign_id')
+        ->filter()
+        ->unique()
+        ->values();
+
+    // Total dana penyaluran.
+    $distributedTotal = (int) $publishedDistributions->sum('total_cost');
+
+    // Pengeluaran tambahan yang sudah disetujui.
+    $additionalExpenseTotal = (int) DB::table('expenses')
+        ->whereIn('campaign_id', $campaignIds)
+        ->whereNull('distribution_id')
+        ->where('expense_type', 'additional')
+        ->where('approval_status', 'approved')
+        ->where('is_simulated', false)
+        ->sum('amount');
+
+    // Total penggunaan dana.
+    $totalUse = $distributedTotal + $additionalExpenseTotal;
+
+    // Sisa dana tidak boleh ditampilkan negatif.
+    $remainingTotal = max(0, $totalSedekah - $totalUse);
+
+    // Dukungan operasional dari donasi berhasil.
+    $operationalSupportTotal = (int) DB::table('donations')
+        ->where('payment_status', 'paid')
+        ->where('is_simulated', false)
+        ->sum('operational_support');
+
+        // Data kampanye untuk halaman utama.
+        $campaigns = DB::table('campaigns')
+            ->leftJoin(
+                'campaign_categories',
+                'campaigns.category_id',
+                '=',
+                'campaign_categories.id'
+            )
+            ->select(
+                'campaigns.id',
+                'campaigns.title',
+                'campaigns.slug',
+                'campaigns.description',
+                'campaigns.image',
+                'campaigns.target_amount',
+                'campaigns.target_beneficiaries',
+                'campaigns.location',
+                'campaigns.status',
+                'campaign_categories.name as category_name'
+            )
+            ->selectSub(function ($query) {
+                $query->from('donations')
+                    ->selectRaw('COALESCE(SUM(donation_amount), 0)')
+                    ->whereColumn('donations.campaign_id', 'campaigns.id')
+                    ->where('donations.payment_status', 'paid')
+                    ->where('donations.is_simulated', false);
+            }, 'collected_amount')
+            ->selectSub(function ($query) {
+                $query->from('donations')
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('donations.campaign_id', 'campaigns.id')
+                    ->where('donations.payment_status', 'paid')
+                    ->where('donations.is_simulated', false);
+            }, 'donation_count')
+            ->whereIn('campaigns.status', ['published', 'active'])
+            ->orderByDesc('campaigns.created_at')
+            ->limit(3)
+            ->get();
+
+
+        
+    $programSettings = DB::table('settings')
+    ->where('setting_group', 'homepage')
+    ->pluck('setting_value', 'setting_key');
+
+    $programCategories = DB::table('campaign_categories')
+    ->join(
+        'campaigns',
+        'campaigns.category_id',
+        '=',
+        'campaign_categories.id'
+    )
+    ->whereIn('campaigns.status', ['published', 'active'])
+    ->select(
+        'campaign_categories.id',
+        'campaign_categories.name'
+    )
+    ->selectRaw('MIN(campaigns.description) as default_description')
+    ->groupBy(
+        'campaign_categories.id',
+        'campaign_categories.name'
+    )
+    ->get()
+    ->map(function ($category) use ($programSettings) {
+        $prefix = "program_{$category->id}_";
+
+        $isActive = $programSettings->get(
+            $prefix . 'is_active',
+            '1'
+        ) === '1';
+
+        return [
+            'id' => $category->id,
+            'name' => $programSettings->get(
+                $prefix . 'title',
+                $category->name
+            ),
+            'description' => $programSettings->get(
+                $prefix . 'description',
+                $category->default_description ?? ''
+            ),
+            'image_path' => $programSettings->get(
+                $prefix . 'image',
+                null
+            ),
+            'sort_order' => (int) $programSettings->get(
+                $prefix . 'sort_order',
+                999
+            ),
+            'is_active' => $isActive,
+        ];
+    })
+    ->filter(fn ($category) => $category['is_active'])
+    ->sortBy('sort_order')
+    ->take(3)
     ->values();
 
-// Total dana penyaluran.
-$distributedTotal = (int) $publishedDistributions->sum('total_cost');
 
-// Pengeluaran tambahan yang sudah disetujui.
-$additionalExpenseTotal = (int) DB::table('expenses')
-    ->whereIn('campaign_id', $campaignIds)
-    ->whereNull('distribution_id')
-    ->where('expense_type', 'additional')
-    ->where('approval_status', 'approved')
-    ->where('is_simulated', false)
-    ->sum('amount');
+        return Inertia::render('Public/Home', [
+            'campaigns' => $campaigns,
+            'stats' => [
+                'totalSedekah' => $totalSedekah,
+                'totalDisalurkan' => $totalDisalurkan,
+                'totalPenerima' => $totalPenerima,
+                'totalPensedekah' => $totalPensedekah,
+                
+            ],
 
-// Total penggunaan dana.
-$totalUse = $distributedTotal + $additionalExpenseTotal;
+            'transparency' => [
+                'donationTotal' => $totalSedekah,
+                'totalUse' => $totalUse,
+                'remainingTotal' => $remainingTotal,
+                'operationalSupportTotal' => $operationalSupportTotal,
+            ],
 
-// Sisa dana tidak boleh ditampilkan negatif.
-$remainingTotal = max(0, $totalSedekah - $totalUse);
-
-// Dukungan operasional dari donasi berhasil.
-$operationalSupportTotal = (int) DB::table('donations')
-    ->where('payment_status', 'paid')
-    ->where('is_simulated', false)
-    ->sum('operational_support');
-
-    // Data kampanye untuk halaman utama.
-    $campaigns = DB::table('campaigns')
-        ->leftJoin(
-            'campaign_categories',
-            'campaigns.category_id',
-            '=',
-            'campaign_categories.id'
-        )
-        ->select(
-            'campaigns.id',
-            'campaigns.title',
-            'campaigns.slug',
-            'campaigns.description',
-            'campaigns.image',
-            'campaigns.target_amount',
-            'campaigns.target_beneficiaries',
-            'campaigns.location',
-            'campaigns.status',
-            'campaign_categories.name as category_name'
-        )
-        ->selectSub(function ($query) {
-            $query->from('donations')
-                ->selectRaw('COALESCE(SUM(donation_amount), 0)')
-                ->whereColumn('donations.campaign_id', 'campaigns.id')
-                ->where('donations.payment_status', 'paid')
-                ->where('donations.is_simulated', false);
-        }, 'collected_amount')
-        ->selectSub(function ($query) {
-            $query->from('donations')
-                ->selectRaw('COUNT(*)')
-                ->whereColumn('donations.campaign_id', 'campaigns.id')
-                ->where('donations.payment_status', 'paid')
-                ->where('donations.is_simulated', false);
-        }, 'donation_count')
-        ->whereIn('campaigns.status', ['published', 'active'])
-        ->orderByDesc('campaigns.created_at')
-        ->limit(3)
-        ->get();
-
-
-       
-$programSettings = DB::table('settings')
-->where('setting_group', 'homepage')
-->pluck('setting_value', 'setting_key');
-
-$programCategories = DB::table('campaign_categories')
-->join(
-    'campaigns',
-    'campaigns.category_id',
-    '=',
-    'campaign_categories.id'
-)
-->whereIn('campaigns.status', ['published', 'active'])
-->select(
-    'campaign_categories.id',
-    'campaign_categories.name'
-)
-->selectRaw('MIN(campaigns.description) as default_description')
-->groupBy(
-    'campaign_categories.id',
-    'campaign_categories.name'
-)
-->get()
-->map(function ($category) use ($programSettings) {
-    $prefix = "program_{$category->id}_";
-
-    $isActive = $programSettings->get(
-        $prefix . 'is_active',
-        '1'
-    ) === '1';
-
-    return [
-        'id' => $category->id,
-        'name' => $programSettings->get(
-            $prefix . 'title',
-            $category->name
-        ),
-        'description' => $programSettings->get(
-            $prefix . 'description',
-            $category->default_description ?? ''
-        ),
-        'image_path' => $programSettings->get(
-            $prefix . 'image',
-            null
-        ),
-        'sort_order' => (int) $programSettings->get(
-            $prefix . 'sort_order',
-            999
-        ),
-        'is_active' => $isActive,
-    ];
-})
-->filter(fn ($category) => $category['is_active'])
-->sortBy('sort_order')
-->take(3)
-->values();
-
-
-    return Inertia::render('Public/Home', [
-        'campaigns' => $campaigns,
-        'stats' => [
-            'totalSedekah' => $totalSedekah,
-            'totalDisalurkan' => $totalDisalurkan,
-            'totalPenerima' => $totalPenerima,
-            'totalPensedekah' => $totalPensedekah,
-            
-        ],
-
-        'transparency' => [
-            'donationTotal' => $totalSedekah,
-            'totalUse' => $totalUse,
-            'remainingTotal' => $remainingTotal,
-            'operationalSupportTotal' => $operationalSupportTotal,
-        ],
-
-        'programCategories' => $programCategories,
-    ]);
-})->name('home');
+            'programCategories' => $programCategories,
+        ]);
+    })->name('home');
 
 
 Route::get('/program', function () {

@@ -85,7 +85,7 @@ export default function Index({ reports, summary, filters }) {
     };
 
     return (
-        <AdminLayout activeMenu="reports">
+        <AdminLayout  title="Laporan Kegiatan" activeMenu="reports">
             <Head title="Laporan Kegiatan" />
 
             <div className="ad-report-page">

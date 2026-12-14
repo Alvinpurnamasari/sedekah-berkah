@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, Link, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard, Users, Megaphone, Wallet,
     Receipt, HandHeart, ClipboardList, ChartNoAxesCombined,
     History, Settings, LogOut, Menu, X, Bell, CheckCheck, ShieldCheck,
     ArrowLeftRight, Landmark, ChartPie, CreditCard, MapPin,
-    BookOpen, Tag
+    BookOpen, Tag, UserRound, ChevronDown
 } from 'lucide-react';
 import '../../css/superadmin.css';
 
@@ -70,7 +70,18 @@ useEffect(() => {
 
     return () => clearInterval(interval);
 }, [fetchNotifications]);
+const { auth } = usePage().props;
+const user = auth?.user;
 
+const [profileOpen, setProfileOpen] = useState(false);
+
+const initials = (user?.name || 'Superadmin')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(word => word[0])
+    .join('')
+    .toUpperCase();
 function getCsrfToken() {
     return document.querySelector(
         'meta[name="csrf-token"]'
@@ -268,101 +279,122 @@ async function openNotification(notification) {
                                 <span /> Sistem Admin
                             </span>
                             <div className="sa-notification-wrapper">
-    <button
-        type="button"
-        className="sa-notification"
-        title="Notifikasi"
-        onClick={() => setNotificationOpen(!notificationOpen)}
-    >
-        <Bell size={19} />
-
-        {unreadCount > 0 && (
-            <span className="sa-notification-badge">
-                {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-        )}
-    </button>
-
-    {notificationOpen && (
-        <div className="sa-notification-dropdown">
-            <div className="sa-notification-header">
-                <div>
-                    <strong>Notifikasi</strong>
-                    <small>{unreadCount} belum dibaca</small>
-                </div>
-
-                {unreadCount > 0 && (
-                    <button
-                        type="button"
-                        onClick={markAllAsRead}
-                        title="Tandai semua sudah dibaca"
-                    >
-                        <CheckCheck size={16} />
-                        Baca semua
-                    </button>
-                )}
-            </div>
-
-            <div className="sa-notification-list">
-                {notificationLoading && notifications.length === 0 ? (
-                    <div className="sa-notification-empty">
-                        Memuat notifikasi...
-                    </div>
-                ) : notifications.length === 0 ? (
-                    <div className="sa-notification-empty">
-                        <Bell size={25} />
-                        <strong>Belum ada notifikasi</strong>
-                        <span>Aktivitas terbaru akan muncul di sini.</span>
-                    </div>
-                ) : (
-                    notifications.map(notification => {
-                        const data = notification.data || {};
-
-                        return (
                             <button
                                 type="button"
-                                key={notification.id}
-                                className={`sa-notification-item ${
-                                    !notification.read_at ? 'unread' : ''
-                                }`}
-                                onClick={() => openNotification(notification)}
+                                className="sa-notification"
+                                title="Notifikasi"
+                                onClick={() => setNotificationOpen(!notificationOpen)}
                             >
-                                <span className="sa-notification-dot" />
+                                <Bell size={19} />
 
-                                <span className="sa-notification-content">
-                                    <strong>
-                                        {data.title || 'Informasi'}
-                                    </strong>
-
-                                    <span>
-                                        {data.message ||
-                                            data.description ||
-                                            'Ada aktivitas baru.'}
+                                {unreadCount > 0 && (
+                                    <span className="sa-notification-badge">
+                                        {unreadCount > 99 ? '99+' : unreadCount}
                                     </span>
-
-                                    <small>
-                                        {notification.created_at
-                                            ? new Date(
-                                                notification.created_at
-                                            ).toLocaleString('id-ID', {
-                                                day: '2-digit',
-                                                month: 'short',
-                                                year: 'numeric',
-                                                hour: '2-digit',
-                                                minute: '2-digit',
-                                            })
-                                            : ''}
-                                    </small>
-                                </span>
+                                )}
                             </button>
-                        );
-                    })
-                )}
-            </div>
-        </div>
-    )}
-</div>
-                            <div className="sa-avatar">SA</div>
+
+                            {notificationOpen && (
+                                <div className="sa-notification-dropdown">
+                                    <div className="sa-notification-header">
+                                        <div>
+                                            <strong>Notifikasi</strong>
+                                            <small>{unreadCount} belum dibaca</small>
+                                        </div>
+
+                                        {unreadCount > 0 && (
+                                            <button
+                                                type="button"
+                                                onClick={markAllAsRead}
+                                                title="Tandai semua sudah dibaca"
+                                            >
+                                                <CheckCheck size={16} />
+                                                Baca semua
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    <div className="sa-notification-list">
+                                        {notificationLoading && notifications.length === 0 ? (
+                                            <div className="sa-notification-empty">
+                                                Memuat notifikasi...
+                                            </div>
+                                        ) : notifications.length === 0 ? (
+                                            <div className="sa-notification-empty">
+                                                <Bell size={25} />
+                                                <strong>Belum ada notifikasi</strong>
+                                                <span>Aktivitas terbaru akan muncul di sini.</span>
+                                            </div>
+                                        ) : (
+                                            notifications.map(notification => {
+                                                const data = notification.data || {};
+
+                                                return (
+                                                    <button
+                                                        type="button"
+                                                        key={notification.id}
+                                                        className={`sa-notification-item ${
+                                                            !notification.read_at ? 'unread' : ''
+                                                        }`}
+                                                        onClick={() => openNotification(notification)}
+                                                    >
+                                                        <span className="sa-notification-dot" />
+
+                                                        <span className="sa-notification-content">
+                                                            <strong>
+                                                                {data.title || 'Informasi'}
+                                                            </strong>
+
+                                                            <span>
+                                                                {data.message ||
+                                                                    data.description ||
+                                                                    'Ada aktivitas baru.'}
+                                                            </span>
+
+                                                            <small>
+                                                                {notification.created_at
+                                                                    ? new Date(
+                                                                        notification.created_at
+                                                                    ).toLocaleString('id-ID', {
+                                                                        day: '2-digit',
+                                                                        month: 'short',
+                                                                        year: 'numeric',
+                                                                        hour: '2-digit',
+                                                                        minute: '2-digit',
+                                                                    })
+                                                                    : ''}
+                                                            </small>
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                        <div className="sa-profile-wrapper">
+                            <button
+                                type="button"
+                                className="sa-avatar"
+                                onClick={() => setProfileOpen(!profileOpen)}
+                                aria-expanded={profileOpen}
+                                title="Profil Saya"
+                            >
+                                SA
+                            </button>
+
+                            {profileOpen && (
+                                <div className="sa-profile-dropdown">
+                                    <Link
+                                        href="/superadmin/profil"
+                                        onClick={() => setProfileOpen(false)}
+                                    >
+                                        Profil Saya
+                                    </Link>
+                                </div>
+                            )}
+                        </div>
                         </div>
                     </header>
 

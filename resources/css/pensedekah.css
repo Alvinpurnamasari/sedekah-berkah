@@ -938,3 +938,11 @@
         width: calc(100vw - 24px);
     }
 }
+/* Header Pensedekah tetap terlihat saat halaman di-scroll */
+.pd-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}

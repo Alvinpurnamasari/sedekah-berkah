@@ -127,7 +127,7 @@ export default function TransactionShow({
     };
 
     return (
-        <SuperadminLayout activeMenu="transactions">
+        <SuperadminLayout title="Detail Transaksi" activeMenu="transactions">
             <Head title={`Detail ${transaction.donation_code}`} />
 
             <div className="st-page">

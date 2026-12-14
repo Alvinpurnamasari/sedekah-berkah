@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard,
     Megaphone,
@@ -17,6 +17,7 @@ import {
     Bell,
     ClipboardList,
     CheckCheck,
+    UserRound, ChevronDown
 } from 'lucide-react';
 
 import '../../css/admin.css';
@@ -122,7 +123,19 @@ export default function AdminLayout({
     
         return () => clearInterval(interval);
     }, [fetchNotifications]);
-    
+    const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+
+    const { auth } = usePage().props;
+    const user = auth?.user;
+
+    const initials = (user?.name || 'Admin')
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(word => word[0])
+        .join('')
+        .toUpperCase();
+        
     function getCsrfToken() {
         return document.querySelector(
             'meta[name="csrf-token"]'
@@ -441,7 +454,31 @@ export default function AdminLayout({
                             )}
                         </div>
 
-                            <div className="ad-avatar">AD</div>
+                        <div className="ad-profile-wrapper">
+                            <button
+                                type="button"
+                                className="ad-avatar"
+                                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+                                aria-expanded={profileMenuOpen}
+                                title="Menu Profil"
+                            >
+                                {initials}
+                            </button>
+
+                            {profileMenuOpen && (
+                                <div className="ad-profile-dropdown">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setProfileMenuOpen(false);
+                                            router.visit('/admin/profil');
+                                        }}
+                                    >
+                                        Profil Saya
+                                    </button>
+                                </div>
+                            )}
+                        </div>
                         </div>
                     </header>
 

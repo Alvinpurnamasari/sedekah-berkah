@@ -194,7 +194,14 @@
     background: white;
     border-bottom: 1px solid #e8eeea;
 }
-
+/* Header Superadmin tetap terlihat saat halaman digulir */
+.sa-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
 .sa-header-left {
     display: flex;
     align-items: center;
@@ -748,4 +755,40 @@
 .sa-notification-content small {
     color: #9ca3af;
     font-size: 11px;
+}
+.sa-profile-wrapper {
+    position: relative;
+}
+
+.sa-avatar {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.sa-profile-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 170px;
+    padding: 7px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+    z-index: 1100;
+}
+
+.sa-profile-dropdown a {
+    display: block;
+    padding: 11px 13px;
+    color: #334155;
+    text-decoration: none;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.sa-profile-dropdown a:hover {
+    background: #eaf5ee;
+    color: #176d48;
 }

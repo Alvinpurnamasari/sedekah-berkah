@@ -107,7 +107,7 @@ export default function TransactionIndex({
     ];
 
     return (
-        <AdminLayout activeMenu="transactions">
+        <AdminLayout  title="Transaksi Donasi" activeMenu="transactions">
             <Head title="Transaksi Donasi" />
 
             <div className="st-page">

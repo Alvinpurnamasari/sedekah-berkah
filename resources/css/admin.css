@@ -2102,3 +2102,54 @@
     font-size: 11px;
     line-height: 1.5;
 }
+/* Header Admin tetap terlihat saat halaman di-scroll */
+.ad-header {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+.ad-profile-wrapper {
+    position: relative;
+}
+
+.ad-avatar {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.ad-avatar:hover {
+    background: #d5ebdf;
+}
+
+.ad-profile-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    z-index: 1000;
+    min-width: 180px;
+    padding: 8px;
+    background: white;
+    border: 1px solid #e7eeea;
+    border-radius: 12px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.10);
+}
+
+.ad-profile-dropdown button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #354b40;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+}
+
+.ad-profile-dropdown button:hover {
+    background: #eef7f1;
+    color: #176747;
+}

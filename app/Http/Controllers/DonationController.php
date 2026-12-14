@@ -415,7 +415,39 @@ class DonationController extends Controller
         if ($oldPath && Storage::disk('local')->exists($oldPath)) {
             Storage::disk('local')->delete($oldPath);
         }
+        // Kirim notifikasi bukti pembayaran ulang kepada seluruh Superadmin.
+        try {
+            $payment = DB::table('payment_transactions')
+                ->where('donation_id', $donation->id)
+                ->orderByDesc('created_at')
+                ->first(['provider']);
 
+            $paymentMethod = str_replace(
+                'manual_',
+                '',
+                $payment->provider ?? 'manual_bank_transfer'
+            );
+
+            $donation->refresh();
+
+            $superadmins = User::whereHas('role', function ($query) {
+                $query->where('name', 'superadmin');
+            })->get();
+
+            foreach ($superadmins as $superadmin) {
+                $superadmin->notify(
+                    new DonationProofSubmitted(
+                        $donation,
+                        $paymentMethod
+                    )
+                );
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error(
+                'Gagal mengirim notifikasi bukti pembayaran ulang: ' .
+                $e->getMessage()
+            );
+        }
         return response()->json([
             'success' => true,
             'message' => 'Bukti pembayaran berhasil diunggah ulang.',
