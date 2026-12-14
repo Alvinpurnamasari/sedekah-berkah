@@ -19,31 +19,55 @@ export default function Index({ logs, actions, filters }) {
 
     
     const actionLabels = {
-        expense_approved: 'Pengeluaran disetujui',
-        expense_rejected: 'Pengeluaran ditolak',
-
-        user_created: 'Pengguna dibuat',
-        user_updated: 'Pengguna diperbarui',
-        user_status_changed: 'Status pengguna diubah',
-        user_password_reset: 'Password diatur ulang',
-
-        distribution_created: 'Penyaluran dibuat',
-        distribution_updated: 'Rencana penyaluran diperbarui',
-        distribution_realization_updated: 'Realisasi penyaluran diperbarui',
-        distribution_document_uploaded: 'Dokumentasi diunggah',
-        distribution_document_deleted: 'Dokumentasi dihapus',
-        distribution_report_submitted: 'Laporan diajukan oleh Admin',
-        distribution_report_approved: 'Laporan penyaluran disetujui',
-        distribution_report_revision_requested: 'Laporan dikembalikan untuk revisi',
+        // Donasi
+        'donation manual transfer rejected': 'Bukti transfer donasi ditolak',
+        'donation manual transfer verified': 'Pembayaran donasi diverifikasi',
+        'donation created': 'Donasi baru diterima',
+        'donation proof submitted': 'Bukti donasi dikirim',
+    
+        // Program
+        'campaign created': 'Program donasi dibuat',
+        'campaign updated': 'Program donasi diperbarui',
+        'campaign deleted': 'Program donasi dihapus',
+    
+        // Pengguna
+        'user created': 'Pengguna baru ditambahkan',
+        'user updated': 'Data pengguna diperbarui',
+        'user status changed': 'Status pengguna diubah',
+        'user password reset': 'Kata sandi pengguna diatur ulang',
+    
+        // Penyaluran
+        'distribution created': 'Penyaluran dana dibuat',
+        'distribution updated': 'Rencana penyaluran diperbarui',
+        'distribution realization updated': 'Realisasi penyaluran diperbarui',
+        'distribution document uploaded': 'Dokumentasi penyaluran diunggah',
+        'distribution document deleted': 'Dokumentasi penyaluran dihapus',
+        'distribution report submitted': 'Laporan penyaluran diajukan',
+        'distribution report approved': 'Laporan penyaluran disetujui',
+        'distribution report revision requested': 'Laporan penyaluran diminta untuk diperbaiki',
+        'distribution budget approved': 'Anggaran penyaluran disetujui',
+        'distribution budget rejected': 'Anggaran penyaluran ditolak',
+    
+        // Pengeluaran
+        'expense approved': 'Pengajuan pengeluaran disetujui',
+        'expense rejected': 'Pengajuan pengeluaran ditolak',
+    
+        // Pengaturan
+        'system settings updated': 'Pengaturan sistem diperbarui',
     };
-
-
+    
     const formatAction = (action) => {
-        return actionLabels[action] ||
-            action?.replaceAll('_', ' ') ||
-            '-';
+        if (!action) return '-';
+    
+        const normalized = String(action)
+            .toLowerCase()
+            .replace(/[._-]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    
+        return actionLabels[normalized] ||
+            normalized.replace(/\b\w/g, (letter) => letter.toUpperCase());
     };
-
     const handleFilter = (key, value) => {
         router.get('/superadmin/audit-log', {
             ...filters,

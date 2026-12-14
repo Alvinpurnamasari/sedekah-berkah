@@ -20,20 +20,54 @@ const formatRupiah = (angka) => {
     }).format(angka || 0);
 };
 const activityLabels = {
-    distribution_document_uploaded: 'Mengunggah dokumentasi penyaluran',
-    expense_approved: 'Menyetujui pengeluaran',
-    expense_rejected: 'Menolak pengajuan pengeluaran',
-    distribution_realization_updated: 'Memperbarui realisasi penyaluran',
-    system_settings_updated: 'Memperbarui pengaturan sistem',
-    distribution_budget_approved: 'Menyetujui anggaran penyaluran',
-    distribution_budget_rejected: 'Menolak anggaran penyaluran',
-    distribution_report_approved: 'Menyetujui laporan penyaluran',
+    // Donasi
+    'donation manual transfer rejected': 'Bukti transfer donasi ditolak',
+    'donation manual transfer verified': 'Pembayaran donasi diverifikasi',
+    'donation created': 'Donasi baru diterima',
+    'donation proof submitted': 'Bukti donasi dikirim',
+
+    // Program
+    'campaign created': 'Program donasi dibuat',
+    'campaign updated': 'Program donasi diperbarui',
+    'campaign deleted': 'Program donasi dihapus',
+
+    // Pengguna
+    'user created': 'Pengguna baru ditambahkan',
+    'user updated': 'Data pengguna diperbarui',
+    'user status changed': 'Status pengguna diubah',
+    'user password reset': 'Kata sandi pengguna diatur ulang',
+
+    // Penyaluran
+    'distribution created': 'Penyaluran dana dibuat',
+    'distribution updated': 'Rencana penyaluran diperbarui',
+    'distribution realization updated': 'Realisasi penyaluran diperbarui',
+    'distribution document uploaded': 'Dokumentasi penyaluran diunggah',
+    'distribution document deleted': 'Dokumentasi penyaluran dihapus',
+    'distribution report submitted': 'Laporan penyaluran diajukan',
+    'distribution report approved': 'Laporan penyaluran disetujui',
+    'distribution report revision requested': 'Laporan penyaluran diminta untuk diperbaiki',
+    'distribution budget approved': 'Anggaran penyaluran disetujui',
+    'distribution budget rejected': 'Anggaran penyaluran ditolak',
+
+    // Pengeluaran
+    'expense approved': 'Pengajuan pengeluaran disetujui',
+    'expense rejected': 'Pengajuan pengeluaran ditolak',
+
+    // Pengaturan
+    'system settings updated': 'Pengaturan sistem diperbarui',
 };
 
 const getActivityLabel = (action) => {
-    return activityLabels[action] || action
-        .replaceAll('_', ' ')
-        .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    if (!action) return 'Aktivitas lainnya';
+
+    const normalized = String(action)
+        .toLowerCase()
+        .replace(/[._-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    return activityLabels[normalized] ||
+        normalized.replace(/\b\w/g, (letter) => letter.toUpperCase());
 };
 export default function Dashboard({
     stats = {},

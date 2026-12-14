@@ -199,91 +199,81 @@ export default function Index({
                         <Images size={24} />
                     </div>
 
-                    {documents.data?.length > 0 ? (
-                        <div className="ad-doc-gallery">
-                            {documents.data.map(document => (
-                                <article
-                                    className="ad-doc-card"
-                                    key={document.id}
-                                >
-                                    <div className="ad-doc-media">
-                                        {document.file_type === 'video' ? (
-                                            <video
-                                                src={`/storage/${document.file_path}`}
-                                                controls
-                                                preload="metadata"
-                                            />
-                                        ) : (
-                                            <a
-                                                href={`/storage/${document.file_path}`}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                <img
-                                                    src={`/storage/${document.file_path}`}
-                                                    alt={
-                                                        document.caption ||
-                                                        'Dokumentasi kegiatan'
-                                                    }
-                                                    loading="lazy"
-                                                />
-                                            </a>
-                                        )}
+                    
 
-                                        <span className="ad-doc-type">
-                                            {document.file_type === 'video' ? (
-                                                <Video size={14} />
-                                            ) : (
-                                                <ImageIcon size={14} />
-                                            )}
-                                            {document.file_type === 'video'
-                                                ? 'VIDEO'
-                                                : 'FOTO'}
-                                        </span>
-                                    </div>
+                    <div className="ad-doc-gallery">
+    {documents.data.map(document => {
+        const fileUrl = `/admin/penyaluran/dokumentasi/${document.id}`;
 
-                                    <div className="ad-doc-card-body">
-                                        <strong>
-                                            {document.caption ||
-                                                'Dokumentasi kegiatan'}
-                                        </strong>
-
-                                        <span>
-                                            <CalendarDays size={14} />
-                                            {document.document_date || '-'}
-                                        </span>
-
-                                        <span>
-                                            <FolderOpen size={14} />
-                                            {document.campaign_title}
-                                        </span>
-
-                                        <span>
-                                            <MapPin size={14} />
-                                            {document.location || '-'}
-                                        </span>
-
-                                        <Link
-                                            href={`/admin/penyaluran/${document.distribution_id}`}
-                                            className="ad-doc-detail-link"
-                                        >
-                                            <Eye size={16} />
-                                            Lihat kegiatan
-                                        </Link>
-                                    </div>
-                                </article>
-                            ))}
-                        </div>
+        return (
+            <article
+                className="ad-doc-card"
+                key={document.id}
+            >
+                <div className="ad-doc-media">
+                    {document.file_type === 'video' ? (
+                        <video
+                            src={fileUrl}
+                            controls
+                            preload="metadata"
+                        />
                     ) : (
-                        <div className="ad-doc-empty">
-                            <Images size={42} />
-                            <strong>Belum ada dokumentasi</strong>
-                            <span>
-                                Dokumentasi foto dan video dari kegiatan
-                                penyaluran akan tampil di sini.
-                            </span>
-                        </div>
+                        <a
+                            href={fileUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <img
+                                src={fileUrl}
+                                alt={document.caption || 'Dokumentasi kegiatan'}
+                                loading="lazy"
+                            />
+                        </a>
                     )}
+
+                    <span className="ad-doc-type">
+                        {document.file_type === 'video' ? (
+                            <Video size={14} />
+                        ) : (
+                            <ImageIcon size={14} />
+                        )}
+                        {document.file_type === 'video' ? 'VIDEO' : 'FOTO'}
+                    </span>
+                </div>
+
+                <div className="ad-doc-card-body">
+                    <strong>
+                        {document.caption || 'Dokumentasi kegiatan'}
+                    </strong>
+
+                    <span>
+                        <CalendarDays size={14} />
+                        {document.document_date || '-'}
+                    </span>
+
+                    <span>
+                        <FolderOpen size={14} />
+                        {document.campaign_title}
+                    </span>
+
+                    <span>
+                        <MapPin size={14} />
+                        {document.location || '-'}
+                    </span>
+
+                    <Link
+                        href={`/admin/penyaluran/${document.distribution_id}`}
+                        className="ad-doc-detail-link"
+                    >
+                        <Eye size={16} />
+                        Lihat kegiatan
+                    </Link>
+                </div>
+            </article>
+        );
+    })}
+</div>
+
 
                     {documents.links?.length > 3 && (
                         <div className="ad-doc-pagination">

@@ -25,25 +25,49 @@ const formatRupiah = (value) => {
         maximumFractionDigits: 0,
     }).format(Number(value || 0));
 };
-
 const activityLabels = {
-    user_created: 'Membuat pengguna',
+    user_created: 'Menambahkan pengguna',
     user_updated: 'Mengubah data pengguna',
     user_status_changed: 'Mengubah status pengguna',
-    user_password_reset: 'Mereset password pengguna',
-    expense_approved: 'Pengeluaran disetujui',
-    expense_rejected: 'Pengeluaran ditolak',
-    distribution_published: 'Laporan penyaluran dipublikasikan',
-    distribution_unpublished: 'Publikasi laporan dibatalkan',
+    user_password_reset: 'Mereset kata sandi pengguna',
+
+    campaign_created: 'Membuat program donasi',
+    campaign_updated: 'Mengubah program donasi',
+    campaign_deleted: 'Menghapus program donasi',
+
+    distribution_created: 'Membuat penyaluran bantuan',
+    distribution_updated: 'Mengubah data penyaluran',
+    distribution_realization_updated: 'Memperbarui realisasi penyaluran',
     distribution_report_submitted: 'Mengajukan laporan penyaluran',
     distribution_report_approved: 'Laporan penyaluran disetujui',
-    distribution_report_revision_requested: 'Meminta revisi laporan',
+    distribution_report_revision_requested: 'Laporan penyaluran diminta untuk direvisi',
+    distribution_published: 'Mempublikasikan laporan penyaluran',
+    distribution_unpublished: 'Membatalkan publikasi laporan',
+
+    expense_approved: 'Pengeluaran disetujui',
+    expense_rejected: 'Pengeluaran ditolak',
+};
+
+const entityLabels = {
+    campaign: 'Program donasi',
+    distribution: 'Penyaluran bantuan',
+    user: 'Pengguna',
+    donation: 'Donasi',
+    expense: 'Pengeluaran',
 };
 
 const getActivityLabel = (action) => {
     return activityLabels[action] || action
         ?.replaceAll('_', ' ')
         ?.replace(/\b\w/g, letter => letter.toUpperCase()) || 'Aktivitas';
+};
+
+const getEntityLabel = (entityType) => {
+    if (!entityType) return '';
+
+    const entity = entityType.split('\\').pop().toLowerCase();
+
+    return entityLabels[entity] || entity;
 };
 
 const formatActivityDate = (date) => {
@@ -202,7 +226,7 @@ export default function Dashboard({
                                         }}>
                                             {activity.user_name || 'Sistem'}
                                             {activity.entity_type
-                                                ? ` • ${activity.entity_type}`
+                                                ? ` • ${getEntityLabel(activity.entity_type)}`
                                                 : ''}
                                         </span>
                                     </div>

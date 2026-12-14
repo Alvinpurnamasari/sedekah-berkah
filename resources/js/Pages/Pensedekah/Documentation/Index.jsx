@@ -60,7 +60,7 @@ function SummaryCard({ icon: Icon, label, value }) {
 
 function DocumentationCard({ document }) {
     const isVideo = document.file_type === 'video';
-    const fileUrl = `/storage/${document.file_path}`;
+    const fileUrl = `/dokumentasi/${document.id}`;
 
     return (
         <article

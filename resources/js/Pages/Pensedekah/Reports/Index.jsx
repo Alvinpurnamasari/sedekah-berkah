@@ -159,7 +159,7 @@ function DocumentGallery({ documents }) {
             }}
         >
             {documents.map((document) => {
-                const fileUrl = `/storage/${document.file_path}`;
+                const fileUrl = `/dokumentasi/${document.id}`;
                 const isVideo = document.file_type === 'video';
 
                 return (
