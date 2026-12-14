@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Head, router, Link, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard, Users, Megaphone, Wallet,
@@ -64,17 +64,68 @@ const fetchNotifications = useCallback(async () => {
 }, []);
 
 useEffect(() => {
-    fetchNotifications();
+    function handleClickOutside(event) {
+        if (
+            notificationRef.current &&
+            !notificationRef.current.contains(event.target)
+        ) {
+            setNotificationOpen(false);
+        }
 
-    const interval = setInterval(fetchNotifications, 30000);
+        if (
+            profileRef.current &&
+            !profileRef.current.contains(event.target)
+        ) {
+            setProfileOpen(false);
+        }
+    }
 
-    return () => clearInterval(interval);
-}, [fetchNotifications]);
+    function handleEscape(event) {
+        if (event.key === 'Escape') {
+            setNotificationOpen(false);
+            setProfileOpen(false);
+        }
+    }
+
+    document.addEventListener('pointerdown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+        document.removeEventListener('pointerdown', handleClickOutside);
+        document.removeEventListener('keydown', handleEscape);
+    };
+}, []);
 const { auth } = usePage().props;
 const user = auth?.user;
 
 const [profileOpen, setProfileOpen] = useState(false);
+const notificationRef = useRef(null);
+const profileRef = useRef(null);
 
+useEffect(() => {
+    function handleClickOutside(event) {
+        if (
+            notificationRef.current &&
+            !notificationRef.current.contains(event.target)
+        ) {
+            setNotificationOpen(false);
+        }
+    }
+
+    function handleEscape(event) {
+        if (event.key === 'Escape') {
+            setNotificationOpen(false);
+        }
+    }
+
+    document.addEventListener('pointerdown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+
+    return () => {
+        document.removeEventListener('pointerdown', handleClickOutside);
+        document.removeEventListener('keydown', handleEscape);
+    };
+}, []);
 const initials = (user?.name || 'Superadmin')
     .split(' ')
     .filter(Boolean)
@@ -278,7 +329,7 @@ async function openNotification(notification) {
                             <span className="sa-admin-status">
                                 <span /> Sistem Admin
                             </span>
-                            <div className="sa-notification-wrapper">
+                            <div className="sa-notification-wrapper" ref={notificationRef}>
                             <button
                                 type="button"
                                 className="sa-notification"
@@ -373,28 +424,53 @@ async function openNotification(notification) {
                                 </div>
                             )}
                         </div>
-                        <div className="sa-profile-wrapper">
-                            <button
-                                type="button"
-                                className="sa-avatar"
-                                onClick={() => setProfileOpen(!profileOpen)}
-                                aria-expanded={profileOpen}
-                                title="Profil Saya"
-                            >
-                                SA
-                            </button>
+                        <div className="sa-profile-wrapper" ref={profileRef}>
+    <button
+        type="button"
+        className="sa-avatar"
+        onClick={() => setProfileOpen(!profileOpen)}
+        aria-expanded={profileOpen}
+        title="Menu Profil"
+    >
+        {initials}
+    </button>
 
-                            {profileOpen && (
-                                <div className="sa-profile-dropdown">
-                                    <Link
-                                        href="/superadmin/profil"
-                                        onClick={() => setProfileOpen(false)}
-                                    >
-                                        Profil Saya
-                                    </Link>
-                                </div>
-                            )}
-                        </div>
+    {profileOpen && (
+        <div className="sa-profile-dropdown">
+            <div className="sa-profile-identity">
+                <div className="sa-profile-large-avatar">
+                    {initials}
+                </div>
+
+                <strong>{user?.name || 'Superadmin'}</strong>
+                <span>{user?.email || ''}</span>
+                <small>Superadmin</small>
+            </div>
+
+            <div className="sa-profile-divider" />
+
+            <Link
+                href="/superadmin/profil"
+                onClick={() => setProfileOpen(false)}
+            >
+                <UserRound size={17} />
+                Profil Saya
+            </Link>
+
+            <button
+                type="button"
+                className="sa-profile-logout"
+                onClick={() => {
+                    setProfileOpen(false);
+                    logout();
+                }}
+            >
+                <LogOut size={17} />
+                Keluar
+            </button>
+        </div>
+    )}
+</div>
                         </div>
                     </header>
 

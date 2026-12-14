@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard,
@@ -115,16 +115,73 @@ export default function AdminLayout({
             setNotificationLoading(false);
         }
     }, []);
-    
     useEffect(() => {
-        fetchNotifications();
+        function handleClickOutside(event) {
+            if (
+                notificationRef.current &&
+                !notificationRef.current.contains(event.target)
+            ) {
+                setNotificationOpen(false);
+            }
     
-        const interval = setInterval(fetchNotifications, 30000);
+            if (
+                profileRef.current &&
+                !profileRef.current.contains(event.target)
+            ) {
+                setProfileOpen(false);
+            }
+        }
     
-        return () => clearInterval(interval);
-    }, [fetchNotifications]);
+        function handleEscape(event) {
+            if (event.key === 'Escape') {
+                setNotificationOpen(false);
+                setProfileOpen(false);
+            }
+        }
+    
+        document.addEventListener('pointerdown', handleClickOutside);
+        document.addEventListener('keydown', handleEscape);
+    
+        return () => {
+            document.removeEventListener('pointerdown', handleClickOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, []);
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
-
+    const notificationRef = useRef(null);
+    const profileRef = useRef(null);
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (
+                notificationRef.current &&
+                !notificationRef.current.contains(event.target)
+            ) {
+                setNotificationOpen(false);
+            }
+    
+            if (
+                profileRef.current &&
+                !profileRef.current.contains(event.target)
+            ) {
+                setProfileMenuOpen(false);
+            }
+        }
+    
+        function handleEscape(event) {
+            if (event.key === 'Escape') {
+                setNotificationOpen(false);
+                setProfileMenuOpen(false);
+            }
+        }
+    
+        document.addEventListener('pointerdown', handleClickOutside);
+        document.addEventListener('keydown', handleEscape);
+    
+        return () => {
+            document.removeEventListener('pointerdown', handleClickOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, []);
     const { auth } = usePage().props;
     const user = auth?.user;
 
@@ -354,7 +411,7 @@ export default function AdminLayout({
                                 Area Admin
                             </span>
 
-                            <div className="ad-notification-wrapper">
+                            <div className="ad-notification-wrapper" ref={notificationRef}>
                             <button
                                 type="button"
                                 className="ad-notification"
@@ -453,32 +510,56 @@ export default function AdminLayout({
                                 </div>
                             )}
                         </div>
+                        <div className="ad-profile-wrapper" ref={profileRef}>
+    <button
+        type="button"
+        className="ad-avatar"
+        onClick={() => setProfileMenuOpen(!profileMenuOpen)}
+        aria-expanded={profileMenuOpen}
+        title="Menu Profil"
+    >
+        {initials}
+    </button>
 
-                        <div className="ad-profile-wrapper">
-                            <button
-                                type="button"
-                                className="ad-avatar"
-                                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-                                aria-expanded={profileMenuOpen}
-                                title="Menu Profil"
-                            >
-                                {initials}
-                            </button>
+    {profileMenuOpen && (
+        <div className="ad-profile-dropdown">
+            <div className="ad-profile-identity">
+                <div className="ad-profile-large-avatar">
+                    {initials}
+                </div>
 
-                            {profileMenuOpen && (
-                                <div className="ad-profile-dropdown">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setProfileMenuOpen(false);
-                                            router.visit('/admin/profil');
-                                        }}
-                                    >
-                                        Profil Saya
-                                    </button>
-                                </div>
-                            )}
-                        </div>
+                <strong>{user?.name || 'Admin'}</strong>
+                <span>{user?.email || ''}</span>
+                <small>Admin Operasional</small>
+            </div>
+
+            <div className="ad-profile-divider" />
+
+            <button
+                type="button"
+                onClick={() => {
+                    setProfileMenuOpen(false);
+                    router.visit('/admin/profil');
+                }}
+            >
+                <UserRound size={17} />
+                Profil Saya
+            </button>
+
+            <button
+                type="button"
+                className="ad-profile-logout"
+                onClick={() => {
+                    setProfileMenuOpen(false);
+                    logout();
+                }}
+            >
+                <LogOut size={17} />
+                Keluar
+            </button>
+        </div>
+    )}
+</div>
                         </div>
                     </header>
 

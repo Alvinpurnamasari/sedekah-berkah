@@ -792,3 +792,91 @@
     background: #eaf5ee;
     color: #176d48;
 }
+/* Dropdown profil Superadmin */
+.sa-profile-wrapper {
+    position: relative;
+}
+
+.sa-profile-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 280px;
+    padding: 10px;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+    z-index: 1100;
+}
+
+.sa-profile-identity {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 10px;
+    text-align: center;
+    gap: 6px;
+}
+
+.sa-profile-large-avatar {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 7px;
+    background: #e6f3ec;
+    color: #176b49;
+    font-size: 23px;
+    font-weight: 600;
+}
+
+.sa-profile-identity strong {
+    color: #202124;
+    font-size: 15px;
+}
+
+.sa-profile-identity span {
+    color: #5f6368;
+    font-size: 12px;
+}
+
+.sa-profile-identity small {
+    color: #176b49;
+    font-size: 11px;
+}
+
+.sa-profile-divider {
+    height: 1px;
+    background: #e5e7eb;
+    margin: 5px 0 8px;
+}
+
+.sa-profile-dropdown a,
+.sa-profile-dropdown button {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 11px 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #374151;
+    font-size: 13px;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+}
+
+.sa-profile-dropdown a:hover,
+.sa-profile-dropdown button:hover {
+    background: #edf7f1;
+    color: #176b49;
+}
+
+.sa-profile-dropdown .sa-profile-logout {
+    color: #dc2626;
+}

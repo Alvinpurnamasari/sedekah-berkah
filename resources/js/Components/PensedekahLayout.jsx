@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     LayoutDashboard,
@@ -106,10 +105,45 @@ export default function PensedekahLayout({
     const [unreadCount, setUnreadCount] = useState(0);
     const [notificationOpen, setNotificationOpen] = useState(false);
     const [notificationLoading, setNotificationLoading] = useState(false);
+    const notificationRef = useRef(null);
+    const profileRef = useRef(null);
+    
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (
+                notificationRef.current &&
+                !notificationRef.current.contains(event.target)
+            ) {
+                setNotificationOpen(false);
+            }
+    
+            if (
+                profileRef.current &&
+                !profileRef.current.contains(event.target)
+            ) {
+                setProfileOpen(false);
+            }
+        }
+    
+        function handleEscape(event) {
+            if (event.key === 'Escape') {
+                setNotificationOpen(false);
+                setProfileOpen(false);
+            }
+        }
+    
+        document.addEventListener('pointerdown', handleClickOutside);
+        document.addEventListener('keydown', handleEscape);
+    
+        return () => {
+            document.removeEventListener('pointerdown', handleClickOutside);
+            document.removeEventListener('keydown', handleEscape);
+        };
+    }, []);
     const { auth } = usePage().props;
     const currentUrl = usePage().url;
     const user = auth?.user;
-
+    const [profileOpen, setProfileOpen] = useState(false);
     const fetchNotifications = useCallback(async () => {
         try {
             setNotificationLoading(true);
@@ -354,7 +388,7 @@ export default function PensedekahLayout({
                         </div>
 
                         <div className="pd-header-right">
-                            <div className="pd-notification-wrapper">
+                            <div className="pd-notification-wrapper" ref={notificationRef}>
                                 <button
                                     type="button"
                                     className="pd-notification"
@@ -430,13 +464,52 @@ export default function PensedekahLayout({
                                 )}
                             </div>
 
-                            <div className="pd-user-info">
-                                <strong>{user?.name || 'Pensedekah'}</strong>
-                                <small>{user?.email || ''}</small>
-                            </div>
+                            <div className="pd-user-menu" ref={profileRef}>
+                                <button
+                                    type="button"
+                                    className="pd-user-trigger"
+                                    onClick={() => setProfileOpen(!profileOpen)}
+                                    aria-expanded={profileOpen}
+                                >
 
-                            <div className="pd-avatar">
-                                {initials}
+                                    <div className="pd-avatar">
+                                        {initials}
+                                    </div>
+                                </button>
+
+                                {profileOpen && (
+                                    <div className="pd-profile-dropdown">
+                                        <div className="pd-profile-identity">
+                                            <div className="pd-profile-avatar">
+                                                {initials}
+                                            </div>
+                                            <strong>{user?.name || 'Pensedekah'}</strong>
+                                            <span>{user?.email || ''}</span>
+                                            <small>Pengguna Pensedekah</small>
+                                        </div>
+
+                                        <div className="pd-profile-divider" />
+
+                                        <Link
+                                            href="/akun/profil"
+                                            onClick={() => setProfileOpen(false)}
+                                        >
+                                            <UserRound size={17} />
+                                            Profil Saya
+                                        </Link>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setProfileOpen(false);
+                                                logout();
+                                            }}
+                                        >
+                                            <LogOut size={17} />
+                                            Keluar
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </header>
