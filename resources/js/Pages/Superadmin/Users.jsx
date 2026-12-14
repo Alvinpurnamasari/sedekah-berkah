@@ -5,7 +5,7 @@ import SuperadminLayout from '../../Components/SuperadminLayout';
 import {
     Users, Search, Plus, Pencil, ShieldCheck,
     UserCheck, UserX, X, KeyRound, ChevronLeft,
-    ChevronRight
+    ChevronRight, Trash2
 } from 'lucide-react';
 
 import '../../../css/superadmin-users.css';
@@ -192,6 +192,25 @@ router.patch(url, {}, {
     },
 });
 }
+function deleteUser(user) {
+    const confirmation = confirm(
+        `Yakin ingin menghapus akun ${user.name} secara permanen?\n\n` +
+        `Penghapusan tidak dapat dibatalkan. Riwayat transaksi tetap harus dipertahankan.`
+    );
+
+    if (!confirmation) {
+        return;
+    }
+
+    router.delete(`/superadmin/pengguna/${user.id}`, {
+        preserveScroll: true,
+        onError: (errors) => {
+            if (errors.delete) {
+                alert(errors.delete);
+            }
+        },
+    });
+}
     return (
         <SuperadminLayout
             title="Manajemen Pengguna"
@@ -223,25 +242,25 @@ router.patch(url, {}, {
                         <h3>{filteredCount.toLocaleString('id-ID')}</h3>
                     </div>
                 </section>
-<section className="su-role-tabs">
-    <button
-        type="button"
-        onClick={() => changeRoleTab('admin')}
-        className={role === 'admin' ? 'active' : ''}
-    >
-        Admin
-        <span>{userCounts.admin || 0}</span>
-    </button>
+                <section className="su-role-tabs">
+                    <button
+                        type="button"
+                        onClick={() => changeRoleTab('admin')}
+                        className={role === 'admin' ? 'active' : ''}
+                    >
+                        Admin
+                        <span>{userCounts.admin || 0}</span>
+                    </button>
 
-    <button
-        type="button"
-        onClick={() => changeRoleTab('pensedekah')}
-        className={role === 'pensedekah' ? 'active' : ''}
-    >
-        Pensedekah
-        <span>{userCounts.pensedekah || 0}</span>
-    </button>
-</section>
+                    <button
+                        type="button"
+                        onClick={() => changeRoleTab('pensedekah')}
+                        className={role === 'pensedekah' ? 'active' : ''}
+                    >
+                        Pensedekah
+                        <span>{userCounts.pensedekah || 0}</span>
+                    </button>
+                </section>
                 <section className="su-panel">
                     <form className="su-filters" onSubmit={applyFilters}>
                         <div className="su-search">
@@ -358,6 +377,14 @@ router.patch(url, {}, {
                                                             ? <UserX size={16} />
                                                             : <UserCheck size={16} />
                                                         }
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        title="Hapus akun"
+                                                        onClick={() => deleteUser(user)}
+                                                        style={{ color: '#dc2626' }}
+                                                    >
+                                                        <Trash2 size={16} />
                                                     </button>
                                                 </div>
                                             </td>

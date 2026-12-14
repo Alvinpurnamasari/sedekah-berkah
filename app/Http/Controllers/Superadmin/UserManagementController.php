@@ -304,6 +304,93 @@ class UserManagementController extends Controller
             ->with('success', 'Password pengguna berhasil diatur ulang.');
     }
 
+    public function destroy(Request $request, string $id)
+    {
+        $result = DB::transaction(function () use ($request, $id) {
+            $user = User::with('role')
+                ->lockForUpdate()
+                ->findOrFail($id);
+    
+            // Lindungi akun yang sedang digunakan.
+            if ((string) $user->getKey() === (string) Auth::id()) {
+                return [
+                    'error' => 'Akun yang sedang digunakan tidak boleh dihapus.',
+                ];
+            }
+    
+            // Hanya akun Admin dan Pensedekah yang boleh dihapus.
+            if (!in_array($user->role?->name, ['admin', 'pensedekah'], true)) {
+                return [
+                    'error' => 'Akun ini tidak boleh dihapus melalui menu Manajemen Pengguna.',
+                ];
+            }
+    
+            // Ambil seluruh foreign key yang mengarah ke users.id.
+            $foreignKeys = DB::select("
+                SELECT TABLE_NAME, COLUMN_NAME
+                FROM information_schema.KEY_COLUMN_USAGE
+                WHERE TABLE_SCHEMA = DATABASE()
+                  AND REFERENCED_TABLE_NAME = 'users'
+                  AND REFERENCED_COLUMN_NAME = 'id'
+            ");
+    
+            $references = [];
+    
+            // Periksa apakah akun masih digunakan oleh tabel lain.
+            foreach ($foreignKeys as $foreignKey) {
+                $exists = DB::table($foreignKey->TABLE_NAME)
+                    ->where($foreignKey->COLUMN_NAME, $user->id)
+                    ->exists();
+    
+                if ($exists) {
+                    $references[] = $foreignKey->TABLE_NAME;
+                }
+            }
+    
+            // Tolak penghapusan jika masih ada riwayat terkait.
+            if (!empty($references)) {
+                return [
+                    'error' => 'Akun tidak dapat dihapus karena masih memiliki riwayat aktivitas pada: '
+                        . implode(', ', array_unique($references))
+                        . '. Data tersebut harus tetap dipertahankan.',
+                ];
+            }
+    
+            // Catat aktivitas penghapusan sebelum akun dihapus.
+            $this->writeAuditLog(
+                $request,
+                'user_deleted',
+                $user,
+                [
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'role' => $user->role?->name,
+                    'region_id' => $user->region_id,
+                    'message' => 'Akun pengguna dihapus secara permanen.',
+                ]
+            );
+    
+            $user->delete();
+    
+            return [
+                'success' => true,
+                'name' => $user->name,
+            ];
+        });
+    
+        if (isset($result['error'])) {
+            return redirect()
+                ->route('superadmin.users.index', [], 303)
+                ->withErrors([
+                    'delete' => $result['error'],
+                ]);
+        }
+    
+        return redirect()
+            ->route('superadmin.users.index', [], 303)
+            ->with('success', 'Akun ' . $result['name'] . ' berhasil dihapus permanen.');
+    }
+    
     private function writeAuditLog(
         Request $request,
         string $action,

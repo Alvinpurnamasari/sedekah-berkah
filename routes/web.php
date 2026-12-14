@@ -507,53 +507,60 @@ Route::middleware('auth')->group(function () {
 
 
     Route::get('/admin', function () {
-        $adminId = auth()->id();
-    
-        $summary = [
-            // Statistik kampanye dan donasi bersifat global.
-            'activeCampaigns' => DB::table('campaigns')
-                ->where('submitted_by', $adminId)
-                ->where('status', 'published')
-                ->count(),
+       
+$adminId = auth()->id();
+$regionId = auth()->user()->region_id;
 
-            'verifiedFunds' => DB::table('donations')
-                ->where('verified_by', $adminId)
-                ->where('payment_status', 'paid')
-                ->where('is_simulated', false)
-                ->sum(DB::raw('donation_amount + operational_support')),
+$summary = [
+    'activeCampaigns' => 0,
+    'verifiedFunds' => 0,
+    'successfulDonations' => 0,
+    'distributionSchedules' => 0,
+    'pendingReports' => 0,
+    'pendingExpenses' => 0,
+];
 
-                'successfulDonations' => DB::table('donations')
-                ->where('verified_by', $adminId)
-                ->where('payment_status', 'paid')
-                ->where('is_simulated', false)
-                ->count(),
-    
-            // Statistik penyaluran berdasarkan Admin pembuat.
-            'distributionSchedules' => DB::table('distributions')
-                ->where('created_by', $adminId)
-                ->where('status', 'planned')
-                ->where('is_simulated', false)
-                ->count(),
-    
-                'pendingReports' => DB::table('distributions')
-                ->where('report_status', 'pending')
-                ->where('is_simulated', false)
-                ->whereExists(function ($query) use ($adminId) {
-                    $query->select(DB::raw(1))
-                        ->from('audit_logs')
-                        ->whereColumn('audit_logs.entity_id', 'distributions.id')
-                        ->where('audit_logs.entity_type', 'distribution')
-                        ->where('audit_logs.action', 'distribution_report_submitted')
-                        ->where('audit_logs.user_id', $adminId);
-                })
-                ->count(),
-            // Pengeluaran berdasarkan Admin pengaju.
-            'pendingExpenses' => DB::table('expenses')
-                ->where('submitted_by', $adminId)
-                ->where('approval_status', 'pending')
-                ->where('is_simulated', false)
-                ->count(),
-        ];
+if ($regionId) {
+    // Kampanye aktif berdasarkan wilayah Admin.
+    $summary['activeCampaigns'] = DB::table('campaigns')
+        ->where('region_id', $regionId)
+        ->where('status', 'published')
+        ->count();
+
+    // Dana dan donasi berhasil berdasarkan wilayah kampanye.
+    $donationsQuery = DB::table('donations')
+        ->join('campaigns', 'donations.campaign_id', '=', 'campaigns.id')
+        ->where('campaigns.region_id', $regionId)
+        ->where('donations.payment_status', 'paid')
+        ->where('donations.is_simulated', false);
+
+    $summary['verifiedFunds'] = (clone $donationsQuery)
+        ->sum(DB::raw('donations.donation_amount + donations.operational_support'));
+
+    $summary['successfulDonations'] = $donationsQuery->count();
+
+    // Jadwal penyaluran berdasarkan wilayah.
+    $summary['distributionSchedules'] = DB::table('distributions')
+        ->where('region_id', $regionId)
+        ->where('status', 'planned')
+        ->where('is_simulated', false)
+        ->count();
+
+    // Laporan menunggu persetujuan berdasarkan wilayah.
+    $summary['pendingReports'] = DB::table('distributions')
+        ->where('region_id', $regionId)
+        ->where('report_status', 'pending')
+        ->where('is_simulated', false)
+        ->count();
+
+    // Pengeluaran menunggu persetujuan berdasarkan wilayah.
+    $summary['pendingExpenses'] = DB::table('expenses')
+        ->where('region_id', $regionId)
+        ->where('approval_status', 'pending')
+        ->where('is_simulated', false)
+        ->count();
+}
+
     
         // Aktivitas hanya milik Admin yang sedang login.
         $recentActivities = DB::table('audit_logs')
@@ -727,24 +734,24 @@ Route::middleware('role:admin')
     Route::get('/superadmin', function () {
 
         // Total dana masuk dari donasi yang sudah dibayar
-       // Total dana masuk dari pembayaran riil
+       
+        // Total dana masuk dari donasi riil seluruh wilayah
         $totalDanaMasuk = DB::table('donations')
-        ->where('payment_status', 'paid')
-        ->where('is_simulated', false)
-        ->sum(DB::raw('donation_amount + operational_support'));
-    
-        // Total dana yang sudah disalurkan
+            ->where('payment_status', 'paid')
+            ->where('is_simulated', false)
+            ->sum(DB::raw('donation_amount + operational_support'));
+
+        // Total dana yang sudah disalurkan seluruh wilayah
         $danaDisalurkan = DB::table('distributions')
             ->where('status', 'completed')
+            ->where('is_simulated', false)
             ->sum('total_cost');
-    
+
         // Dana yang belum disalurkan
-        $danaBelumDisalurkan = max(
-            0,
-            $totalDanaMasuk - $danaDisalurkan
-        );
-    
-        // Total donatur unik yang sudah berhasil berdonasi
+        // Selisih dana masuk dengan dana yang sudah disalurkan
+        $danaBelumDisalurkan = $totalDanaMasuk - $danaDisalurkan;
+
+        // Total donatur unik seluruh wilayah
         $totalDonatur = DB::table('donations')
             ->where('payment_status', 'paid')
             ->where('is_simulated', false)
@@ -757,18 +764,19 @@ Route::middleware('role:admin')
                 )) as total
             ")
             ->value('total');
-    
-        // Total transaksi berhasil
+
+        // Total transaksi berhasil seluruh wilayah
         $transaksiBerhasil = DB::table('donations')
             ->where('payment_status', 'paid')
             ->where('is_simulated', false)
             ->count();
-    
-        // Pengeluaran yang masih menunggu persetujuan
+
+        // Pengeluaran menunggu persetujuan seluruh wilayah
         $menungguPersetujuan = DB::table('expenses')
             ->where('approval_status', 'pending')
+            ->where('is_simulated', false)
             ->count();
-    
+
         // Lima aktivitas terbaru untuk Dashboard Superadmin
         $latestActivities = DB::table('audit_logs')
         ->leftJoin('users', 'audit_logs.user_id', '=', 'users.id')
@@ -827,7 +835,10 @@ Route::middleware('role:superadmin')->prefix('superadmin')->name('superadmin.')-
     Route::put('/pengguna/{id}/password', [UserManagementController::class, 'resetPassword'])
         ->name('users.password');
 
-        Route::get('/program', [CampaignManagementController::class, 'index'])
+    Route::delete('/pengguna/{id}', [UserManagementController::class, 'destroy'])
+        ->name('users.destroy');
+
+    Route::get('/program', [CampaignManagementController::class, 'index'])
         ->name('campaigns.index');
     
     Route::get('/program/tambah', [CampaignManagementController::class, 'create'])
