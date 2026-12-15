@@ -231,6 +231,24 @@ Route::get('/', function () {
     ->take(3)
     ->values();
 
+    $stories = \App\Models\GoodnessStory::query()
+    ->where('status', 'published')
+    ->whereNotNull('published_at')
+    ->with(['distribution', 'documents'])
+    ->orderByDesc('published_at')
+    ->take(2)
+    ->get()
+    ->map(function ($story) {
+        return [
+            'id' => $story->id,
+            'title' => $story->title,
+            'content' => $story->content,
+            'published_at' => $story->published_at,
+            'distribution' => $story->distribution ? [
+                'location' => $story->distribution->location,
+            ] : null,
+        ];
+    });
 
         return Inertia::render('Public/Home', [
             'campaigns' => $campaigns,
@@ -250,6 +268,7 @@ Route::get('/', function () {
             ],
 
             'programCategories' => $programCategories,
+            'stories' => $stories,
         ]);
     })->name('home');
 

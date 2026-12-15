@@ -23,6 +23,7 @@ import '../../../../css/superadmin-settings.css';
 const settingMenus = [
     { id: 'ss-identitas', number: '01', title: 'Identitas Lembaga', description: 'Nama dan logo lembaga', icon: Building2 },
     { id: 'ss-beranda', number: '02', title: 'Tampilan Beranda', description: 'Konten utama halaman depan', icon: Layout },
+    { id: 'ss-about', number: '03', title: 'Tentang Kami', description: 'Konten halaman profil lembaga', icon: Building2 },
     { id: 'ss-program', number: '03', title: 'Program Utama', description: 'Kategori program unggulan', icon: Image },
     { id: 'ss-footer', number: '04', title: 'Informasi Footer', description: 'Profil dan informasi kontak', icon: Globe },
     { id: 'ss-sosial', number: '05', title: 'Media Sosial', description: 'WhatsApp dan akun sosial', icon: Share2 },
@@ -62,6 +63,27 @@ export default function SettingsIndex({
         youtube_url: settings.youtube_url || '',
         tiktok_url: settings.tiktok_url || '',
 
+        // Pengaturan Halaman Tentang Kami
+        about_badge: settings.about_badge || 'TENTANG KAMI',
+        about_title: settings.about_title || 'Satu Kebaikan,\nBanyak Kebahagiaan.',
+        about_description: settings.about_description || '',
+        about_paragraph_2: settings.about_paragraph_2 || '',
+        about_paragraph_3: settings.about_paragraph_3 || '',
+        about_privacy: settings.about_privacy || '',
+        about_image: null,
+        about_image_title: settings.about_image_title || 'Berbagi Kebaikan',
+        about_image_description: settings.about_image_description || 'Menebarkan manfaat untuk sesama',
+        about_button_text: settings.about_button_text || 'Mulai Bersedekah',
+        about_button_url: settings.about_button_url || '/program',
+        about_location: settings.about_location || 'Yogyakarta, Indonesia',
+
+        about_value_1_title: settings.about_value_1_title || 'Mudah Bersedekah',
+        about_value_1_description: settings.about_value_1_description || '',
+        about_value_2_title: settings.about_value_2_title || 'Penyaluran Terarah',
+        about_value_2_description: settings.about_value_2_description || '',
+        about_value_3_title: settings.about_value_3_title || 'Transparansi',
+        about_value_3_description: settings.about_value_3_description || '',
+
         programs: programCategories.map((category, index) => ({
             id: category.id,
             title: category.display_title || category.name,
@@ -91,6 +113,11 @@ export default function SettingsIndex({
             : null
     );
 
+    const [aboutPreview, setAboutPreview] = useState(
+        settings.about_image
+            ? `/storage/${settings.about_image}`
+            : null
+    );
     const [activeSection, setActiveSection] = useState('ss-identitas');
 
     useEffect(() => {
@@ -104,8 +131,11 @@ export default function SettingsIndex({
             if (faviconPreview?.startsWith('blob:')) {
                 URL.revokeObjectURL(faviconPreview);
             }
+            if (aboutPreview?.startsWith('blob:')) {
+                URL.revokeObjectURL(aboutPreview);
+            }
         };
-    }, [logoPreview, heroPreview, faviconPreview]);
+    }, [logoPreview, heroPreview, faviconPreview, aboutPreview]);
 
     
 useEffect(() => {
@@ -164,6 +194,13 @@ useEffect(() => {
 
         setData('favicon', file);
         setFaviconPreview(URL.createObjectURL(file));
+    }
+    function handleAboutImageChange(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+    
+        setData('about_image', file);
+        setAboutPreview(URL.createObjectURL(file));
     }
 
     function handleProgramChange(index, field, value) {
@@ -443,6 +480,205 @@ useEffect(() => {
                                         )}
                                     </div>
                                 </div>
+                            </section>
+
+                            
+                            {/* TENTANG KAMI */}
+                            <section className="ss-card" id="ss-about">
+                                <div className="ss-card-heading">
+                                    <Building2 size={21} />
+                                    <div>
+                                        <h2>Tentang Kami</h2>
+                                        <p>
+                                            Kelola seluruh informasi yang ditampilkan pada halaman
+                                            Tentang Kami website Sedekah Berkah.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div className="ss-subsection-heading">
+                                    <h3>Konten Utama</h3>
+                                    <p>Atur judul, deskripsi, dan informasi lembaga.</p>
+                                </div>
+
+                                <div className="ss-form-grid">
+                                    <div className="ss-field ss-full">
+                                        <label>Badge / Label</label>
+                                        <input
+                                            value={data.about_badge}
+                                            onChange={e => setData('about_badge', e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="ss-field ss-full">
+                                        <label>Judul Halaman</label>
+                                        <textarea
+                                            rows="2"
+                                            value={data.about_title}
+                                            onChange={e => setData('about_title', e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="ss-field ss-full">
+                                        <label>Deskripsi Utama</label>
+                                        <textarea
+                                            rows="4"
+                                            value={data.about_description}
+                                            onChange={e => setData('about_description', e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="ss-field ss-full">
+                                        <label>Paragraf Kedua</label>
+                                        <textarea
+                                            rows="4"
+                                            value={data.about_paragraph_2}
+                                            onChange={e => setData('about_paragraph_2', e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="ss-field ss-full">
+                                        <label>Paragraf Ketiga</label>
+                                        <textarea
+                                            rows="4"
+                                            value={data.about_paragraph_3}
+                                            onChange={e => setData('about_paragraph_3', e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="ss-field ss-full">
+                                        <label>Komitmen / Privasi</label>
+                                        <textarea
+                                            rows="3"
+                                            value={data.about_privacy}
+                                            onChange={e => setData('about_privacy', e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="ss-subsection-heading">
+                                    <h3>Gambar dan Keterangan</h3>
+                                    <p>Atur gambar utama serta tulisan yang muncul pada gambar.</p>
+                                </div>
+
+                                <div className="ss-logo-section">
+                                    <div className="ss-logo-preview ss-hero-preview">
+                                        {aboutPreview ? (
+                                            <img src={aboutPreview} alt="Gambar Tentang Kami" />
+                                        ) : (
+                                            <Image size={36} />
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <strong>Gambar Tentang Kami</strong>
+                                        <p>Format JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
+
+                                        <label className="ss-upload-button">
+                                            <Upload size={16} />
+                                            Pilih Gambar
+                                            <input
+                                                type="file"
+                                                accept="image/jpeg,image/png,image/webp"
+                                                onChange={handleAboutImageChange}
+                                                hidden
+                                            />
+                                        </label>
+
+                                        {errors.about_image && (
+                                            <small className="ss-error">{errors.about_image}</small>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="ss-form-grid">
+                                    <div className="ss-field">
+                                        <label>Judul pada Gambar</label>
+                                        <input
+                                            value={data.about_image_title}
+                                            onChange={e => setData('about_image_title', e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="ss-field">
+                                        <label>Keterangan pada Gambar</label>
+                                        <input
+                                            value={data.about_image_description}
+                                            onChange={e => setData('about_image_description', e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="ss-subsection-heading">
+                                    <h3>Tombol dan Lokasi</h3>
+                                    <p>Atur tombol ajakan bersedekah dan informasi lokasi lembaga.</p>
+                                </div>
+
+                                <div className="ss-form-grid">
+                                    <div className="ss-field">
+                                        <label>Teks Tombol</label>
+                                        <input
+                                            value={data.about_button_text}
+                                            onChange={e => setData('about_button_text', e.target.value)}
+                                        />
+                                    </div>
+
+                                    <div className="ss-field">
+                                        <label>URL Tombol</label>
+                                        <input
+                                            value={data.about_button_url}
+                                            onChange={e => setData('about_button_url', e.target.value)}
+                                            placeholder="/program"
+                                        />
+                                    </div>
+
+                                    <div className="ss-field ss-full">
+                                        <label>Lokasi</label>
+                                        <input
+                                            value={data.about_location}
+                                            onChange={e => setData('about_location', e.target.value)}
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="ss-subsection-heading">
+                                    <h3>Kartu Nilai Lembaga</h3>
+                                    <p>Atur tiga nilai utama yang ditampilkan di halaman Tentang Kami.</p>
+                                </div>
+
+                                {[1, 2, 3].map(number => (
+                                    <div className="ss-program-item" key={number}>
+                                        <div className="ss-program-heading">
+                                            <span>NILAI {String(number).padStart(2, '0')}</span>
+                                            <h3>{data[`about_value_${number}_title`]}</h3>
+                                        </div>
+
+                                        <div className="ss-form-grid">
+                                            <div className="ss-field ss-full">
+                                                <label>Judul Nilai</label>
+                                                <input
+                                                    value={data[`about_value_${number}_title`]}
+                                                    onChange={e => setData(
+                                                        `about_value_${number}_title`,
+                                                        e.target.value
+                                                    )}
+                                                />
+                                            </div>
+
+                                            <div className="ss-field ss-full">
+                                                <label>Deskripsi Nilai</label>
+                                                <textarea
+                                                    rows="3"
+                                                    value={data[`about_value_${number}_description`]}
+                                                    onChange={e => setData(
+                                                        `about_value_${number}_description`,
+                                                        e.target.value
+                                                    )}
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
                             </section>
 
                             {/* PROGRAM UTAMA */}

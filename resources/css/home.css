@@ -1306,3 +1306,7 @@
         font-size: 11px;
     }
 }
+/* Jarak tombol lihat semua cerita */
+.sb-story > .sb-button {
+    margin-top: 16px;
+}

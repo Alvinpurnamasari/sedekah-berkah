@@ -47,6 +47,7 @@ export default function Home() {
 
     const organization = props.organization || {};
     const campaigns = props.campaigns || [];
+    const stories = props.stories || [];
     const programCategories = props.programCategories || [];
     const stats = props.stats || {};
     const transparency = props.transparency || {};
@@ -391,26 +392,31 @@ export default function Home() {
                             <label>CERITA KEBAIKAN</label>
                             <h2>Setiap bantuan punya arti.</h2>
 
-                            <blockquote>
-                                “Nasi kotak hari Jumat itu jadi makan siang
-                                saya dan cucu.”
-                            </blockquote>
+                            {stories.length > 0 ? (
+                                stories.map((story) => (
+                                    <div className="sb-quote" key={story.id}>
+                                        <strong>{story.title}</strong>
 
-                            <p>
-                                Ilustrasi kisah penerima (DEMO), nama
-                                disamarkan.
-                            </p>
+                                        {story.distribution?.location && (
+                                            <small>
+                                                Lokasi: {story.distribution.location}
+                                            </small>
+                                        )}
 
-                            <div className="sb-quote">
-                                “Saya senang bisa memilih langsung siapa yang
-                                dibantu.”
-                                <small>Pensedekah (DEMO)</small>
-                            </div>
+                                        <Link href={`/cerita-kebaikan/${story.id}`}>
+                                            Baca cerita →
+                                        </Link>
+                                    </div>
+                                ))
+                            ) : (
+                                <p>
+                                    Cerita kebaikan akan ditampilkan setelah dipublikasikan.
+                                </p>
+                            )}
 
-                            <div className="sb-quote">
-                                “Laporannya jelas, ada foto dan rincian biaya.”
-                                <small>Pensedekah (DEMO)</small>
-                            </div>
+                            <Link href="/cerita-kebaikan" className="sb-button">
+                                Lihat semua cerita
+                            </Link>
                         </div>
                     </div>
                 </section>
