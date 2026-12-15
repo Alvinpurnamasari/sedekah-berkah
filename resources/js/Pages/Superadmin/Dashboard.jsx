@@ -44,6 +44,8 @@ const activityLabels = {
     'distribution realization updated': 'Realisasi penyaluran diperbarui',
     'distribution document uploaded': 'Dokumentasi penyaluran diunggah',
     'distribution document deleted': 'Dokumentasi penyaluran dihapus',
+    'distribution document published': 'Dokumentasi penyaluran dipublikasikan',
+    'distribution published': 'Penyaluran dana dipublikasikan',
     'distribution report submitted': 'Laporan penyaluran diajukan',
     'distribution report approved': 'Laporan penyaluran disetujui',
     'distribution report revision requested': 'Laporan penyaluran diminta untuk diperbaiki',
@@ -56,6 +58,35 @@ const activityLabels = {
 
     // Pengaturan
     'system settings updated': 'Pengaturan sistem diperbarui',
+
+    // Program Donasi
+    'campaign submitted for approval': 'Program donasi diajukan untuk persetujuan',
+    'campaign approved': 'Program donasi disetujui',
+    'campaign rejected': 'Program donasi ditolak',
+
+    // Target Penerima Manfaat
+    'beneficiary target created': 'Target penerima manfaat ditambahkan',
+    'beneficiary target updated': 'Target penerima manfaat diperbarui',
+    'beneficiary target status changed': 'Status target penerima manfaat diubah',
+    'beneficiary target deleted': 'Target penerima manfaat dihapus',
+
+    // Rekening Donasi
+    'donation account created': 'Rekening donasi ditambahkan',
+    'donation account updated': 'Rekening donasi diperbarui',
+    'donation account activated': 'Rekening donasi diaktifkan',
+    'donation account deactivated': 'Rekening donasi dinonaktifkan',
+    'donation account deleted': 'Rekening donasi dihapus',
+
+    // Anggaran Penyaluran
+    'distribution budget submitted': 'Anggaran penyaluran diajukan',
+    'distribution created by admin': 'Penyaluran dana dibuat oleh admin',
+    // Cerita Kebaikan
+    'goodness story published': 'Cerita kebaikan dipublikasikan',
+    'goodness story approved': 'Cerita kebaikan disetujui',
+
+    // Transaksi
+    'transaction status simulated': 'Status transaksi disimulasikan',
+    
 };
 
 const getActivityLabel = (action) => {

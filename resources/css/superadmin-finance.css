@@ -649,3 +649,54 @@
         font-size: 23px;
     }
 }
+/* HEADER HIJAU HALAMAN SUPERADMIN */
+.sf-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 125px;
+    padding: 28px 32px;
+    margin-bottom: 26px;
+    border-radius: 16px;
+    box-sizing: border-box;
+    background: linear-gradient(110deg, #145b40, #25845b);
+}
+
+.sf-page-heading h1,
+.sf-page-heading h2 {
+    color: #ffffff;
+    margin: 0;
+    font-size: 27px;
+    line-height: 1.3;
+    font-weight: 650;
+}
+
+.sf-page-heading p {
+    color: #d4ebde;
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.sf-page-heading .sf-eyebrow {
+    color: #bde8d0;
+    margin-bottom: 9px;
+}
+
+@media (max-width: 650px) {
+    .sf-page-heading {
+        min-height: 110px;
+        padding: 22px 20px;
+        margin-bottom: 20px;
+    }
+
+    .sf-page-heading h1,
+    .sf-page-heading h2 {
+        font-size: 23px;
+    }
+
+    .sf-page-heading p {
+        font-size: 13px;
+    }
+}

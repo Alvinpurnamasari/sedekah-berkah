@@ -1,71 +1,210 @@
 
+/* =========================================
+   HALAMAN PENGATURAN SISTEM
+========================================= */
+
 .ss-page {
     display: flex;
     flex-direction: column;
     gap: 22px;
+    color: #26372c;
+}
+
+/* =========================================
+   HEADER / BANNER
+========================================= */
+
+.ss-heading {
+    display: flex;
+    align-items: center;
+    min-height: 160px;
+    padding: 28px 32px;
+    border-radius: 17px;
+    background: linear-gradient(110deg, #145b40, #25845b);
+    box-sizing: border-box;
 }
 
 .ss-heading h1 {
-    margin: 6px 0;
-    font-size: 27px;
-    color: #172b22;
+    margin: 10px 0 8px;
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: 700;
 }
 
-.ss-heading p,
-.ss-card-heading p,
-.ss-logo-section p {
-    margin: 5px 0 0;
-    color: #718078;
-    font-size: 13px;
+.ss-heading p {
+    margin: 0;
+    color: #ffffff !important;
+    font-size: 14px;
+    line-height: 1.7;
 }
 
 .ss-eyebrow {
-    color: #16845b;
+    color: #c5ead8;
     font-size: 11px;
     font-weight: 800;
     letter-spacing: 1.2px;
 }
 
+/* =========================================
+   LAYOUT NAVIGASI DAN KONTEN
+========================================= */
+
+.ss-settings-layout {
+    display: grid;
+    grid-template-columns: 255px minmax(0, 1fr);
+    align-items: start;
+    gap: 22px;
+    width: 100%;
+}
+
+/* =========================================
+   NAVIGASI PENGATURAN
+========================================= */
+
+.ss-settings-nav {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 20px 15px;
+    background: #ffffff;
+    border: 1px solid #e5eee8;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(22, 60, 42, 0.04);
+}
+
+.ss-settings-nav h3 {
+    margin: 0;
+    color: #20352a;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.ss-settings-nav p {
+    margin: -3px 0 9px;
+    color: #87948c;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.ss-settings-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 43px;
+    padding: 10px 12px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: #526359;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.ss-settings-nav a:hover {
+    color: #14734e;
+    background: #f0f8f3;
+    border-color: #dceee2;
+    transform: translateX(2px);
+}
+
+/* =========================================
+   AREA KONTEN
+========================================= */
+
+.ss-settings-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    scroll-behavior: smooth;
+}
+
+.ss-settings-content section {
+    scroll-margin-top: 24px;
+}
+
+/* =========================================
+   KARTU PENGATURAN
+========================================= */
+
 .ss-card {
-    background: #fff;
+    min-width: 0;
+    padding: 24px;
+    background: #ffffff;
     border: 1px solid #e8eee9;
     border-radius: 15px;
-    padding: 24px;
+    box-shadow: 0 3px 12px rgba(22, 60, 42, 0.025);
 }
 
 .ss-card-heading {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 12px;
-    padding-bottom: 20px;
+    padding-bottom: 19px;
+    margin-bottom: 20px;
     border-bottom: 1px solid #edf1ed;
     color: #16845b;
 }
 
+.ss-card-heading > svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
 .ss-card-heading h2 {
+    margin: 0;
     color: #20352a;
     font-size: 17px;
-    margin: 0;
+    font-weight: 700;
 }
+
+.ss-card-heading p {
+    margin: 5px 0 0;
+    color: #718078;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* =========================================
+   LOGO, HERO, FAVICON DAN GAMBAR
+========================================= */
 
 .ss-logo-section {
     display: flex;
     align-items: center;
     gap: 18px;
-    padding: 22px 0;
+    padding: 18px 0;
+}
+
+.ss-logo-section strong {
+    color: #20352a;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.ss-logo-section p {
+    margin: 5px 0 0;
+    color: #718078;
+    font-size: 12px;
+    line-height: 1.6;
 }
 
 .ss-logo-preview {
-    width: 90px;
-    height: 90px;
-    border-radius: 13px;
-    border: 1px dashed #b9cbbf;
-    background: #f6faf7;
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
+    width: 90px;
+    height: 90px;
     overflow: hidden;
     color: #16845b;
+    background: #f6faf7;
+    border: 1px dashed #b9cbbf;
+    border-radius: 13px;
 }
 
 .ss-logo-preview img {
@@ -74,23 +213,32 @@
     object-fit: contain;
 }
 
-.ss-logo-section strong {
-    color: #20352a;
-}
-
 .ss-upload-button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 7px;
     margin-top: 12px;
     padding: 9px 13px;
-    background: #edf7f0;
     color: #16734f;
+    background: #edf7f0;
+    border: 1px solid #d8ecdf;
     border-radius: 8px;
     font-size: 12px;
     font-weight: 700;
     cursor: pointer;
+    transition: all 0.2s ease;
 }
+
+.ss-upload-button:hover {
+    color: #ffffff;
+    background: #16845b;
+    border-color: #16845b;
+}
+
+/* =========================================
+   FORM GRID
+========================================= */
 
 .ss-form-grid {
     display: grid;
@@ -101,6 +249,7 @@
 .ss-field {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     gap: 8px;
 }
 
@@ -118,82 +267,203 @@
 }
 
 .ss-field input,
-.ss-field textarea {
+.ss-field textarea,
+.ss-field select {
     width: 100%;
+    min-width: 0;
     padding: 12px 13px;
+    color: #26372c;
+    background: #ffffff;
     border: 1px solid #dce5de;
     border-radius: 9px;
     outline: none;
     font: inherit;
     font-size: 13px;
-    color: #26372c;
-    background: #fff;
+    box-sizing: border-box;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .ss-field input:focus,
-.ss-field textarea:focus {
+.ss-field textarea:focus,
+.ss-field select:focus {
     border-color: #21956a;
     box-shadow: 0 0 0 3px #21956a18;
 }
 
 .ss-field textarea {
     resize: vertical;
+    line-height: 1.6;
 }
 
+.ss-field input::placeholder,
+.ss-field textarea::placeholder {
+    color: #a3afa7;
+}
+
+.ss-field small {
+    color: #849188;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   PROGRAM UTAMA
+========================================= */
+
+.ss-program-item {
+    padding: 20px 0;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.ss-program-item:first-of-type {
+    padding-top: 5px;
+}
+
+.ss-program-item:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.ss-program-item h3 {
+    margin: 0 0 16px;
+    color: #20352a;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* =========================================
+   ERROR DAN NOTIFIKASI
+========================================= */
+
 .ss-error {
-    color: #c0392b;
+    color: #c0392b !important;
     font-size: 12px;
 }
+
+.ss-success {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 16px;
+    color: #15803d;
+    background: #ecfdf3;
+    border: 1px solid #bbf7d0;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* =========================================
+   TOMBOL SIMPAN
+========================================= */
 
 .ss-actions {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 15px;
-    margin-top: 18px;
+    margin-top: 4px;
 }
 
 .ss-actions button {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
+    padding: 12px 20px;
+    color: #ffffff;
+    background: #16845b;
     border: 0;
     border-radius: 9px;
-    padding: 12px 18px;
-    background: #16845b;
-    color: white;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.ss-actions button:hover {
+    background: #116b49;
+    transform: translateY(-1px);
 }
 
 .ss-actions button:disabled {
-    opacity: .6;
+    opacity: 0.6;
     cursor: not-allowed;
+    transform: none;
 }
 
-.ss-success {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 11px 16px;
-    background: #ecfdf3;
-    color: #15803d;
-    border: 1px solid #bbf7d0;
-    border-radius: 8px;
-    font-size: 14px;
-    font-weight: 500;
+/* =========================================
+   RESPONSIVE TABLET
+========================================= */
+
+@media (max-width: 1000px) {
+    .ss-settings-layout {
+        grid-template-columns: 215px minmax(0, 1fr);
+        gap: 15px;
+    }
+
+    .ss-settings-nav {
+        padding: 16px 12px;
+    }
+
+    .ss-card {
+        padding: 20px;
+    }
 }
+
+/* =========================================
+   RESPONSIVE MOBILE
+========================================= */
+
 @media (max-width: 700px) {
+    .ss-heading {
+        min-height: 130px;
+        padding: 22px;
+    }
+
+    .ss-heading h1 {
+        font-size: 23px;
+    }
+
+    .ss-heading p {
+        font-size: 12px;
+    }
+
+    .ss-settings-layout {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .ss-settings-nav {
+        position: static;
+        padding: 16px;
+    }
+
+    .ss-settings-nav a {
+        min-height: 40px;
+    }
+
     .ss-card {
         padding: 17px;
     }
 
     .ss-form-grid {
         grid-template-columns: 1fr;
+        gap: 15px;
     }
 
     .ss-full {
         grid-column: auto;
+    }
+
+    .ss-logo-section {
+        align-items: flex-start;
+        gap: 13px;
+    }
+
+    .ss-logo-preview {
+        width: 75px;
+        height: 75px;
     }
 
     .ss-actions {
@@ -202,20 +472,358 @@
     }
 
     .ss-actions button {
+        width: 100%;
         justify-content: center;
     }
 }
-.ss-program-item {
-    padding: 20px 0;
-    border-bottom: 1px solid #e5e7eb;
+
+@media (max-width: 420px) {
+    .ss-logo-section {
+        flex-direction: column;
+    }
+
+    .ss-heading {
+        padding: 19px;
+    }
+
+    .ss-card-heading h2 {
+        font-size: 15px;
+    }
 }
 
-.ss-program-item:last-child {
-    border-bottom: none;
+/* =========================================
+   PERBAIKAN MENU NAVIGASI PENGATURAN
+========================================= */
+
+.ss-settings-layout {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
 }
 
-.ss-program-item h3 {
-    margin-bottom: 16px;
+.ss-settings-nav {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 20px 16px;
+    gap: 7px;
+}
+
+.ss-settings-nav h3 {
     font-size: 16px;
-    font-weight: 600;
+    line-height: 1.4;
+}
+
+.ss-settings-nav > p {
+    margin-bottom: 12px;
+    line-height: 1.5;
+}
+
+/* Setiap menu */
+.ss-settings-nav a {
+    display: grid;
+    grid-template-columns: 21px minmax(0, 1fr) 14px;
+    align-items: center;
+    column-gap: 10px;
+    width: 100%;
+    min-height: 58px;
+    padding: 10px 9px;
+    box-sizing: border-box;
+    text-align: left;
+    border-radius: 9px;
+}
+
+/* Ikon menu */
+.ss-settings-nav a > svg:first-child {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    color: #16845b;
+}
+
+/* Bagian judul dan deskripsi */
+.ss-settings-nav a > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    width: 100%;
+    gap: 4px;
+}
+
+.ss-settings-nav a strong,
+.ss-settings-nav a .ss-nav-title {
+    display: block;
+    color: #34483b;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+.ss-settings-nav a span,
+.ss-settings-nav a small,
+.ss-settings-nav a .ss-nav-description {
+    display: block;
+    color: #87948c;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.45;
+    white-space: normal;
+}
+
+/* Ikon panah */
+.ss-settings-nav a > svg:last-child {
+    width: 14px;
+    height: 14px;
+    color: #9aa79e;
+    justify-self: end;
+}
+
+.ss-settings-nav a:hover {
+    background: #f0f8f3;
+    border-color: #dceee2;
+    transform: none;
+}
+
+.ss-settings-nav a:hover strong,
+.ss-settings-nav a:hover .ss-nav-title {
+    color: #14734e;
+}
+
+/* Tablet dan HP */
+@media (max-width: 1000px) {
+    .ss-settings-layout {
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 16px;
+    }
+}
+
+@media (max-width: 700px) {
+    .ss-settings-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ss-settings-nav a {
+        min-height: 54px;
+    }
+}
+
+/* =========================================
+   NAVIGASI MENU PENGATURAN
+========================================= */
+
+.ss-settings-layout {
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
+}
+
+/* Sidebar */
+.ss-settings-nav {
+    position: sticky;
+    top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+    padding: 20px 16px;
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #e5eee8;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(22, 60, 42, 0.04);
+}
+
+/* Judul navigasi */
+.ss-nav-title {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 4px 15px;
+    border-bottom: 1px solid #edf1ed;
+}
+
+.ss-nav-title > svg {
+    flex-shrink: 0;
+    color: #16845b;
+}
+
+.ss-nav-title h3 {
+    margin: 0;
+    color: #20352a;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.ss-nav-title p {
+    margin: 4px 0 0;
+    color: #87948c;
+    font-size: 11px;
+}
+
+/* Daftar menu */
+.ss-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 100%;
+}
+
+/* Tombol menu */
+.ss-nav-item {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 16px;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px;
+    color: #34483b;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+/* Kotak ikon */
+.ss-nav-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    color: #16845b;
+    background: #edf7f0;
+    border-radius: 9px;
+}
+
+.ss-nav-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* Judul dan deskripsi menu */
+.ss-nav-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-width: 0;
+    gap: 4px;
+}
+
+.ss-nav-text strong {
+    display: block;
+    color: #34483b;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+.ss-nav-text small {
+    display: block;
+    color: #87948c;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+/* Panah kanan */
+.ss-nav-arrow {
+    flex-shrink: 0;
+    color: #a0ada4;
+    transition: transform 0.2s ease;
+}
+
+/* Hover */
+.ss-nav-item:hover {
+    background: #f3f9f5;
+    border-color: #e0eee5;
+}
+
+.ss-nav-item:hover .ss-nav-arrow {
+    color: #16845b;
+    transform: translateX(2px);
+}
+
+/* Menu aktif */
+.ss-nav-item.active {
+    background: #eaf6ee;
+    border-color: #d5eadc;
+}
+
+.ss-nav-item.active .ss-nav-icon {
+    color: #fff;
+    background: #16845b;
+}
+
+.ss-nav-item.active .ss-nav-text strong {
+    color: #14734e;
+}
+
+.ss-nav-item.active .ss-nav-arrow {
+    color: #16845b;
+}
+
+/* Responsive */
+@media (max-width: 1000px) {
+    .ss-settings-layout {
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .ss-nav-item {
+        grid-template-columns: 32px minmax(0, 1fr) 14px;
+        gap: 7px;
+        padding: 8px;
+    }
+
+    .ss-nav-icon {
+        width: 32px;
+        height: 32px;
+    }
+}
+
+@media (max-width: 700px) {
+    .ss-settings-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .ss-settings-nav {
+        position: static;
+    }
+}
+/* =========================================
+   SUBJUDUL FORM PENGATURAN
+========================================= */
+
+.ss-subsection-heading {
+    margin: 4px 0 18px;
+    padding: 0 0 14px;
+    border-bottom: 1px solid #edf1ed;
+}
+
+.ss-subsection-heading h3 {
+    margin: 0;
+    color: #263b2e;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+.ss-subsection-heading p {
+    margin: 5px 0 0;
+    color: #7b8980;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* Jarak scroll agar judul kategori tidak tertutup header */
+.ss-card {
+    scroll-margin-top: 120px;
 }

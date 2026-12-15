@@ -894,22 +894,34 @@
     color: #26372d;
 }
 
+/* Banner hijau Audit Log */
 .sa-audit-header {
+    display: flex;
+    align-items: center;
+    min-height: 150px;
     margin-bottom: 24px;
+    padding: 28px 32px;
+    border-radius: 17px;
+    background: linear-gradient(110deg, #145b40, #25845b);
+    box-sizing: border-box;
+}
+
+.sa-audit-header .sa-eyebrow {
+    color: #c5ead8;
 }
 
 .sa-audit-header h1 {
-    margin: 0 0 8px;
-    font-size: 25px;
-    font-weight: 700;
-    color: #20352a;
+    margin: 10px 0 8px;
+    color: #fff;
+    font-size: 28px;
+    font-weight: 650;
 }
 
 .sa-audit-header p {
     margin: 0;
-    color: #7b8b81;
+    color: #ffffff !important;
     font-size: 14px;
-    line-height: 1.6;
+    line-height: 1.7;
 }
 
 /* Filter */
@@ -1211,4 +1223,113 @@
         align-items: flex-start;
         flex-direction: column;
     }
+
+    .sa-audit-header {
+        min-height: 125px;
+        padding: 22px;
+    }
+}
+
+/* =====================================
+   PERBAIKAN TABEL AUDIT LOG
+===================================== */
+
+.sa-audit-table-wrap {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+}
+
+.sa-audit-table {
+    width: 1400px !important;
+    min-width: 1400px !important;
+    table-layout: fixed !important;
+    border-collapse: collapse;
+}
+
+.sa-audit-table th,
+.sa-audit-table td {
+    box-sizing: border-box;
+    padding: 15px 14px;
+    text-align: left;
+    vertical-align: top;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal;
+    line-height: 1.6;
+}
+
+/* Waktu */
+.sa-audit-table th:nth-child(1),
+.sa-audit-table td:nth-child(1) {
+    width: 150px !important;
+}
+
+/* Pengguna */
+.sa-audit-table th:nth-child(2),
+.sa-audit-table td:nth-child(2) {
+    width: 160px !important;
+}
+
+/* Aktivitas */
+.sa-audit-table th:nth-child(3),
+.sa-audit-table td:nth-child(3) {
+    width: 210px !important;
+}
+
+/* Objek */
+.sa-audit-table th:nth-child(4),
+.sa-audit-table td:nth-child(4) {
+    width: 160px !important;
+}
+
+/* Detail */
+.sa-audit-table th:nth-child(5),
+.sa-audit-table td:nth-child(5) {
+    width: 560px !important;
+}
+
+/* Alamat IP */
+.sa-audit-table th:nth-child(6),
+.sa-audit-table td:nth-child(6) {
+    width: 160px !important;
+}
+
+/* Label aktivitas */
+.sa-audit-table .sa-audit-action {
+    display: inline-block !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    line-height: 1.5;
+}
+
+/* Detail aktivitas */
+.sa-audit-table .sa-audit-detail {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    line-height: 1.7;
+}
+.sa-audit-table-wrap {
+    overflow-x: auto !important;
+    scrollbar-width: auto;
+    scrollbar-color: #aab8ae #edf2ee;
+}
+
+.sa-audit-table-wrap::-webkit-scrollbar {
+    height: 10px;
+}
+
+.sa-audit-table-wrap::-webkit-scrollbar-track {
+    background: #edf2ee;
+    border-radius: 10px;
+}
+
+.sa-audit-table-wrap::-webkit-scrollbar-thumb {
+    background: #aab8ae;
+    border-radius: 10px;
 }
