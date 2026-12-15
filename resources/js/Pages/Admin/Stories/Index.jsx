@@ -66,7 +66,7 @@ export default function Index({ stories }) {
         >
             <Head title="Cerita Kebaikan - Admin" />
 
-            <div className="ad-content">
+            <>
                 <section className="ad-welcome">
                     <div>
                         <span className="ad-eyebrow">
@@ -298,7 +298,7 @@ export default function Index({ stories }) {
                         </p>
                     </div>
                 </section>
-            </div>
+            </>
         </AdminLayout>
     );
 }

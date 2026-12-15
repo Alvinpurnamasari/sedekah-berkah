@@ -111,7 +111,7 @@ export default function Index({ expenses, campaigns, distributions = [] }) {
                 title="Pengeluaran Operasional"
                 activeMenu="expenses"
             >
-                <div className="ad-content">
+               <div className="ad-expense-page">
                     <section className="ad-expense-heading">
                         <div>
                             <span className="ad-eyebrow">

@@ -61,7 +61,7 @@ export default function Index({ distributions, filters = {} }) {
         >
             <Head title="Penyaluran Dana - Admin" />
 
-            <div className="ad-content">
+            <div className="ad-content ad-distribution-page">
                 <section className="ad-welcome">
                     <div>
                         <span className="ad-eyebrow">

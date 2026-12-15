@@ -607,3 +607,45 @@
         font-size: 13px;
     }
 }
+/* Banner hijau Manajemen Keuangan */
+.sf-page .sf-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 150px;
+    margin-bottom: 26px;
+    padding: 30px 32px;
+    box-sizing: border-box;
+    border-radius: 17px;
+    background: linear-gradient(110deg, #145b40, #25845b);
+    color: #fff;
+}
+
+.sf-page .sf-heading .sf-eyebrow {
+    color: #c8f0dc;
+}
+
+.sf-page .sf-heading h1 {
+    margin: 10px 0 8px;
+    color: #fff;
+    font-size: 28px;
+    font-weight: 600;
+}
+
+.sf-page .sf-heading p {
+    margin: 0;
+    color: #d4ebde;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+@media (max-width: 650px) {
+    .sf-page .sf-heading {
+        min-height: 135px;
+        padding: 22px;
+    }
+
+    .sf-page .sf-heading h1 {
+        font-size: 23px;
+    }
+}
