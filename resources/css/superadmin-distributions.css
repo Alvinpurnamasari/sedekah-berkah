@@ -1,0 +1,416 @@
+/* Halaman Manajemen Penyaluran Dana */
+.distribution-page {
+    width: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    padding: 28px 30px 36px;
+    color: #263b32;
+    box-sizing: border-box;
+}
+
+.distribution-intro {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+
+.distribution-eyebrow {
+    display: inline-block;
+    margin-bottom: 9px;
+    color: #16734f;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 1.1px;
+    text-transform: uppercase;
+}
+
+.distribution-intro h2 {
+    margin: 0;
+    color: #263b32;
+    font-size: 28px;
+    line-height: 1.3;
+    font-weight: 650;
+}
+
+.distribution-intro p {
+    margin: 8px 0 0;
+    color: #82958c;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.distribution-add-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 46px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 9px;
+    background: #16734f;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background .2s ease, transform .2s ease;
+}
+
+.distribution-add-button:hover {
+    background: #105d40;
+    transform: translateY(-1px);
+}
+
+.distribution-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.distribution-summary-card {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid #e5eee9;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(26, 70, 51, .025);
+}
+
+.distribution-summary-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    color: #82958c;
+    font-size: 13px;
+}
+
+.distribution-summary-top svg {
+    flex: 0 0 auto;
+    color: #16734f;
+}
+
+.distribution-summary-card strong {
+    display: block;
+    margin-top: 15px;
+    color: #263b32;
+    font-size: 24px;
+    line-height: 1.3;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.distribution-table-card {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid #e5eee9;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(26, 70, 51, .025);
+}
+
+.distribution-filter {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(170px, 230px) auto;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.distribution-filter input,
+.distribution-filter select {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid #dce7e1;
+    border-radius: 9px;
+    outline: none;
+    background: #fff;
+    color: #34483e;
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.distribution-filter input:focus,
+.distribution-filter select:focus {
+    border-color: #70a88d;
+    box-shadow: 0 0 0 3px rgba(22, 115, 79, .09);
+}
+
+.distribution-filter button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 90px;
+    height: 46px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 9px;
+    background: #e4f3eb;
+    color: #16734f;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.distribution-filter button:hover {
+    background: #d5ecdf;
+}
+
+.distribution-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #edf1ee;
+    border-radius: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #c5d8cd #f5f8f6;
+}
+
+.distribution-table {
+    width: 100%;
+    min-width: 1120px;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: auto;
+    font-size: 14px;
+}
+
+.distribution-table thead th {
+    padding: 15px 16px;
+    background: #f5f8f6;
+    color: #71877b;
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: .45px;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border-bottom: 1px solid #e7eee9;
+}
+
+.distribution-table tbody td {
+    padding: 16px;
+    color: #40544a;
+    line-height: 1.5;
+    vertical-align: middle;
+    border-bottom: 1px solid #edf1ee;
+}
+
+.distribution-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.distribution-table tbody tr:hover {
+    background: #fbfdfb;
+}
+
+.distribution-table .distribution-title-cell {
+    min-width: 150px;
+    max-width: 220px;
+    color: #263b32;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.distribution-program-cell {
+    min-width: 190px;
+    max-width: 260px;
+    overflow-wrap: anywhere;
+}
+
+.distribution-table td:nth-child(3) {
+    min-width: 120px;
+    overflow-wrap: anywhere;
+}
+
+.distribution-table .nowrap {
+    white-space: nowrap;
+}
+
+.distribution-table .align-center {
+    text-align: center;
+}
+
+.distribution-table .align-right {
+    text-align: right;
+}
+
+.distribution-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 20px;
+    background: #f0f3f1;
+    color: #52675c;
+    font-size: 12px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.distribution-status.status-planned {
+    background: #fff5df;
+    color: #9a6a12;
+}
+
+.distribution-status.status-ongoing {
+    background: #e8f2ff;
+    color: #2865a6;
+}
+
+.distribution-status.status-completed {
+    background: #e5f5ec;
+    color: #16734f;
+}
+
+.distribution-status.status-cancelled {
+    background: #fdecec;
+    color: #b33b3b;
+}
+
+.distribution-detail-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 34px;
+    padding: 0 11px;
+    border: 1px solid #d9e9df;
+    border-radius: 7px;
+    color: #16734f;
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .2s ease, border-color .2s ease;
+}
+
+.distribution-detail-link:hover {
+    border-color: #b8d8c5;
+    background: #f0f8f3;
+}
+
+.distribution-empty {
+    height: 190px;
+    text-align: center;
+    color: #82958c !important;
+}
+
+.distribution-empty svg,
+.distribution-empty strong,
+.distribution-empty span {
+    display: block;
+    margin: 0 auto 8px;
+}
+
+.distribution-empty svg {
+    color: #8eb9a2;
+}
+
+.distribution-empty strong {
+    color: #40544a;
+    font-size: 14px;
+}
+
+.distribution-empty span {
+    font-size: 13px;
+}
+
+.distribution-pagination {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 18px;
+    color: #82958c;
+    font-size: 13px;
+}
+
+.distribution-pagination-links {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.distribution-pagination-links button {
+    min-width: 36px;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid #e1eae4;
+    border-radius: 7px;
+    background: #fff;
+    color: #52675c;
+    cursor: pointer;
+}
+
+.distribution-pagination-links button.active {
+    border-color: #16734f;
+    background: #16734f;
+    color: #fff;
+}
+
+.distribution-pagination-links button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 1100px) {
+    .distribution-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .distribution-page {
+        padding: 20px 14px 28px;
+    }
+
+    .distribution-intro h2 {
+        font-size: 23px;
+    }
+
+    .distribution-add-button {
+        width: 100%;
+    }
+
+    .distribution-summary {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .distribution-summary-card {
+        padding: 15px;
+    }
+
+    .distribution-summary-card strong {
+        font-size: 20px;
+    }
+
+    .distribution-table-card {
+        padding: 13px;
+    }
+
+    .distribution-filter {
+        grid-template-columns: 1fr;
+    }
+
+    .distribution-filter button {
+        width: 100%;
+    }
+
+    .distribution-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 420px) {
+    .distribution-summary {
+        grid-template-columns: 1fr;
+    }
+}

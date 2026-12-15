@@ -35,7 +35,8 @@ export default function Index({ logs, actions, filters }) {
         'user updated': 'Data pengguna diperbarui',
         'user status changed': 'Status pengguna diubah',
         'user password reset': 'Kata sandi pengguna diatur ulang',
-    
+        'user deleted': 'Pengguna dihapus',
+        
         // Penyaluran
         'distribution created': 'Penyaluran dana dibuat',
         'distribution updated': 'Rencana penyaluran diperbarui',
@@ -189,15 +190,20 @@ export default function Index({ logs, actions, filters }) {
             <Head title="Audit Log" />
 
             <div className="sa-audit-page">
-                <div className="sa-audit-header">
-                    <div>
-                        <h1>Audit Log</h1>
-                        <p>
-                            Riwayat aktivitas dan perubahan dalam sistem
-                            Sedekah Berkah.
-                        </p>
-                    </div>
+            <div className="sa-audit-header">
+                <div>
+                    <span className="sa-eyebrow">
+                        PENGAWASAN SISTEM
+                    </span>
+
+                    <h1>Audit Log</h1>
+
+                    <p>
+                        Riwayat aktivitas dan perubahan dalam sistem
+                        Sedekah Berkah.
+                    </p>
                 </div>
+            </div>
 
                 <div className="sa-audit-filters">
                     <div className="sa-audit-search">

@@ -100,91 +100,75 @@ export default function CampaignCategoriesIndex({ categories, flash }) {
             <Head title="Manajemen Kategori Program - Sedekah Berkah" />
 
             
-<div style={{ padding: 24 }}>
-    {showFlash && flash?.error && (
-        <div
-            style={{
-                padding: '14px 18px',
-                marginBottom: 20,
-                borderRadius: 10,
-                background: '#fef2f2',
-                border: '1px solid #fecaca',
-                color: '#b91c1c',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-            }}
-        >
-            <span style={{ fontSize: 20 }}>⚠️</span>
-
-            <div style={{ flex: 1 }}>
-                <strong>Kategori tidak dapat dihapus</strong>
-                <p style={{ margin: '5px 0 0', fontSize: 14 }}>
-                    {flash.error}
-                </p>
-            </div>
-
-        </div>
-    )}
-
-    {showFlash && flash?.success && (
-        <div
-            style={{
-                padding: '14px 18px',
-                marginBottom: 20,
-                borderRadius: 10,
-                background: '#f0fdf4',
-                border: '1px solid #bbf7d0',
-                color: '#166534',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-            }}
-        >
-            <strong style={{ flex: 1 }}>{flash.success}</strong>
-
-        </div>
-    )}
-
+        <div className="sc-page">
+            {showFlash && flash?.error && (
                 <div
                     style={{
+                        padding: '14px 18px',
+                        marginBottom: 20,
+                        borderRadius: 10,
+                        background: '#fef2f2',
+                        border: '1px solid #fecaca',
+                        color: '#b91c1c',
                         display: 'flex',
-                        justifyContent: 'space-between',
                         alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: 16,
-                        marginBottom: 24,
+                        gap: 10,
                     }}
                 >
-                    <div>
-                        <h2 style={{ margin: 0, fontSize: 24 }}>
-                            Manajemen Kategori Program
-                        </h2>
-                        <p style={{ color: '#718096', marginTop: 8 }}>
-                            Kelola kategori yang digunakan pada program sedekah.
+                    <span style={{ fontSize: 20 }}>⚠️</span>
+
+                    <div style={{ flex: 1 }}>
+                        <strong>Kategori tidak dapat dihapus</strong>
+                        <p style={{ margin: '5px 0 0', fontSize: 14 }}>
+                            {flash.error}
                         </p>
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={openCreate}
-                        style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 8,
-                            padding: '11px 16px',
-                            border: 'none',
-                            borderRadius: 8,
-                            background: '#176b43',
-                            color: '#fff',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                        }}
-                    >
-                        <Plus size={18} />
-                        Tambah Kategori
-                    </button>
                 </div>
+            )}
+
+            {showFlash && flash?.success && (
+                <div
+                    style={{
+                        padding: '14px 18px',
+                        marginBottom: 20,
+                        borderRadius: 10,
+                        background: '#f0fdf4',
+                        border: '1px solid #bbf7d0',
+                        color: '#166534',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                    }}
+                >
+                    <strong style={{ flex: 1 }}>{flash.success}</strong>
+
+                </div>
+            )}
+
+               
+            <section className="sc-intro">
+                <div>
+                    <span className="sc-eyebrow">
+                        PENGELOLAAN KATEGORI
+                    </span>
+            
+                    <h2>Manajemen Kategori Program</h2>
+            
+                    <p>
+                        Kelola kategori yang digunakan pada program sedekah.
+                    </p>
+                </div>
+            
+                <button
+                    type="button"
+                    className="sc-primary"
+                    onClick={openCreate}
+                >
+                    <Plus size={18} />
+                    Tambah Kategori
+                </button>
+            </section>
 
                 {showForm && (
                     <div

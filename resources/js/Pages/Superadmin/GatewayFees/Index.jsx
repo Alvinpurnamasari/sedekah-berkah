@@ -80,6 +80,9 @@ export default function Index({
             <div className="sf-page">
                 <div className="sf-page-heading">
                     <div>
+                    <span className="sf-eyebrow">
+                    PEMANTAUAN BIAYA PEMBAYARAN
+                    </span>
                         <h2>Biaya Payment Gateway</h2>
                         <p>
                             Pantau biaya layanan pembayaran dari transaksi
@@ -154,7 +157,7 @@ export default function Index({
                     </div>
 
                     <div className="sf-table-wrap">
-                        <table className="sf-table">
+                        <table className="sf-table sf-provider-table">
                             <thead>
                                 <tr>
                                     <th>Penyedia</th>
@@ -210,7 +213,7 @@ export default function Index({
                     </div>
 
                     <div className="sf-table-wrap">
-                        <table className="sf-table">
+                        <table className="sf-table sf-transaction-table">
                             <thead>
                                 <tr>
                                     <th>Kode Donasi</th>

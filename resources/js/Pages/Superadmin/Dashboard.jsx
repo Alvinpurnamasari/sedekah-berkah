@@ -36,7 +36,8 @@ const activityLabels = {
     'user updated': 'Data pengguna diperbarui',
     'user status changed': 'Status pengguna diubah',
     'user password reset': 'Kata sandi pengguna diatur ulang',
-
+    'user deleted': 'Pengguna dihapus',
+    
     // Penyaluran
     'distribution created': 'Penyaluran dana dibuat',
     'distribution updated': 'Rencana penyaluran diperbarui',
