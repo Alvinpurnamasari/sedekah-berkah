@@ -38,7 +38,6 @@ class PublicTransparencyController extends Controller
             ->where('distributions.status', 'completed')
             ->where('distributions.report_status', 'approved')
             ->where('distributions.is_published', true)
-            ->where('distributions.is_simulated', false)
             ->select(
                 'distributions.id',
                 'distributions.campaign_id',
@@ -48,6 +47,7 @@ class PublicTransparencyController extends Controller
                 'distributions.actual_quantity',
                 'distributions.total_cost',
                 'distributions.published_at',
+                'distributions.is_simulated',
                 'campaigns.title as campaign_title'
             )
             ->orderByDesc('distributions.published_at')
@@ -111,7 +111,9 @@ class PublicTransparencyController extends Controller
         $totalUse = $distributedTotal + $additionalExpenseTotal;
 
         // Penerima manfaat dari laporan yang dipublikasikan.
-        $beneficiaryTotal = (int) $reports->sum('actual_quantity');
+        $beneficiaryTotal = (int) $reports
+            ->where('is_simulated', false)
+            ->sum('actual_quantity');
 
         // Perbandingan dana masuk per bulan.
         $monthlyDonations = DB::table('donations')

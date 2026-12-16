@@ -24,7 +24,6 @@ class DistributionDocumentController extends Controller
             ->where('distributions.status', 'completed')
             ->where('distributions.report_status', 'approved')
             ->where('distributions.is_published', true)
-            ->where('distributions.is_simulated', false)
             ->select('distribution_documents.file_path')
             ->first();
 

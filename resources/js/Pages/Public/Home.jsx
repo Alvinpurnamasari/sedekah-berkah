@@ -48,6 +48,7 @@ export default function Home() {
     const organization = props.organization || {};
     const campaigns = props.campaigns || [];
     const stories = props.stories || [];
+    const documentationPhotos = props.documentationPhotos || [];
     const programCategories = props.programCategories || [];
     const stats = props.stats || {};
     const transparency = props.transparency || {};
@@ -428,11 +429,7 @@ export default function Home() {
                             <div className="sb-section-heading left">
                                 <label>BUKTI KEGIATAN</label>
                                 <h2>Dokumentasi penyaluran</h2>
-                                <p>
-                                    Foto berikut merupakan ilustrasi.
-                                    Dokumentasi nyata ditampilkan setelah
-                                    tersedia.
-                                </p>
+                                <p>Dokumentasi kegiatan penyaluran yang telah dipublikasikan.</p>
                             </div>
 
                             <Link
@@ -444,23 +441,30 @@ export default function Home() {
                         </div>
 
                         <div className="sb-photo-grid">
-                            {photos.map(([title, image]) => (
-                                <article
-                                    className="sb-photo-card"
-                                    key={title}
-                                >
-                                    <img
-                                        src={image}
-                                        alt={title}
-                                        loading="lazy"
-                                    />
-
-                                    <div>
-                                        <b>{title}</b>
-                                        <small>Ilustrasi dokumentasi</small>
-                                    </div>
-                                </article>
-                            ))}
+                            {documentationPhotos.length > 0 ? (
+                                documentationPhotos.map((photo) => (
+                                    <article
+                                        className="sb-photo-card"
+                                        key={photo.id}
+                                    >
+                                        <img
+                                            src={photo.url}
+                                            alt={photo.caption || 'Dokumentasi penyaluran'}
+                                            loading="lazy"
+                                        />
+                                        <div>
+                                            <b>
+                                                {photo.caption || 'Dokumentasi penyaluran'}
+                                            </b>
+                                            <small>{photo.program_title || 'Program penyaluran'}</small>
+                                        </div>
+                                    </article>
+                                ))
+                            ) : (
+                                <p>
+                                    Dokumentasi penyaluran belum tersedia.
+                                </p>
+                            )}
                         </div>
                     </div>
                 </section>

@@ -249,26 +249,41 @@ Route::get('/', function () {
             ] : null,
         ];
     });
-    $documentationPhotos = \App\Models\GoodnessStoryDocument::query()
-        ->where('file_type', 'photo')
-        ->whereHas('story', function ($query) {
-            $query->where('status', 'published')
-                ->whereNotNull('published_at');
-        })
-        ->orderByDesc('created_at')
-        ->take(6)
-        ->get()
-        ->map(function ($document) {
-            return [
-                'id' => $document->id,
-                'caption' => $document->caption,
-                'url' => route(
-                    'public.stories.documents.show',
-                    $document->id
-                ),
-            ];
-        })
-        ->values();
+    $documentationPhotos = \Illuminate\Support\Facades\DB::table('distribution_documents')
+    ->join(
+        'distributions',
+        'distribution_documents.distribution_id',
+        '=',
+        'distributions.id'
+    )
+    ->leftJoin(
+        'campaigns',
+        'distributions.campaign_id',
+        '=',
+        'campaigns.id'
+    )
+    ->where('distribution_documents.is_public', true)
+    ->where('distributions.status', 'completed')
+    ->where('distributions.report_status', 'approved')
+    ->where('distributions.is_published', true)
+    ->where('distribution_documents.file_type', 'photo')
+    ->orderByDesc('distribution_documents.created_at')
+    ->take(6)
+    ->select(
+        'distribution_documents.id',
+        'distribution_documents.caption',
+        'campaigns.title as program_title'
+    )
+    ->get()
+    ->map(function ($document) {
+        return [
+            'id' => $document->id,
+            'caption' => $document->caption,
+            'program_title' => $document->program_title,
+            'url' => route('documents.public', $document->id),
+        ];
+    })
+    ->values();
         return Inertia::render('Public/Home', [
             'campaigns' => $campaigns,
             'stats' => [

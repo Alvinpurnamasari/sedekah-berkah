@@ -1079,11 +1079,7 @@ public function publish(string $id)
             ->first();
 
         abort_if(!$distribution, 404);
-        abort_if(
-            (bool) $distribution->is_simulated,
-            403,
-            'Data simulasi tidak boleh dipublikasikan ke halaman transparansi publik.'
-        );
+       
 
         abort_if(
             $distribution->status !== 'completed',

@@ -760,14 +760,6 @@ export default function Show({
             >
                 Sembunyikan dari Publik
             </button>
-        ) : isSimulated ? (
-            <p style={{
-                marginBottom: 0,
-                fontSize: 13,
-                fontWeight: 600,
-            }}>
-                Publikasi dinonaktifkan untuk data simulasi.
-            </p>
         ) : (
             <div>
                 <p style={{ marginTop: 0, fontSize: 13 }}>
