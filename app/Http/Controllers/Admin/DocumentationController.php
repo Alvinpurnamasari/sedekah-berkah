@@ -47,7 +47,7 @@ class DocumentationController extends Controller
                 'campaigns.title as campaign_title'
             )
             ->where('distributions.region_id', $regionId)
-            ->where('distributions.is_simulated', false);
+            ->where('distributions.region_id', $regionId);
 
         // Filter jenis dokumentasi.
         if (in_array($request->file_type, ['photo', 'video'])) {
@@ -124,7 +124,6 @@ class DocumentationController extends Controller
         // Daftar kegiatan penyaluran di wilayah Admin.
         $distributions = DB::table('distributions')
             ->where('region_id', $regionId)
-            ->where('is_simulated', false)
             ->select('id', 'title', 'campaign_id')
             ->orderByDesc('created_at')
             ->get();
@@ -137,8 +136,7 @@ class DocumentationController extends Controller
                 '=',
                 'distributions.id'
             )
-            ->where('distributions.region_id', $regionId)
-            ->where('distributions.is_simulated', false);
+            ->where('distributions.region_id', $regionId);
 
         $summary = [
             'total' => (clone $summaryQuery)->count(),

@@ -407,7 +407,6 @@ export default function Show({
                                         {rupiah(
                                             expenses
                                                 .filter(expense =>
-                                                    Number(expense.is_simulated) === 0 &&
                                                     expense.approval_status === 'approved' &&
                                                     expense.payment_status === 'paid'
                                                 )
@@ -419,8 +418,8 @@ export default function Show({
                                         )}
                                     </strong>
                                     <small>
-                                        Dihitung otomatis dari pengeluaran nyata yang
-                                        sudah disetujui dan dibayar.
+                                    Dihitung otomatis dari seluruh pengeluaran yang
+                                    sudah disetujui dan dibayar.
                                     </small>
                                 </div>
 

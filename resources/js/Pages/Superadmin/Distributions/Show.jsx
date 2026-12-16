@@ -54,7 +54,6 @@ export default function Show({
     documents,
 }) {
     const { flash } = usePage().props;
-    const isSimulated = Boolean(distribution.is_simulated);
     const isPublished = Boolean(distribution.is_published);     
     const {
         data,
@@ -465,7 +464,7 @@ export default function Show({
                     </div>
                 )}
 
-                {budgetStatus === 'pending' && !isSimulated && (
+                    {budgetStatus === 'pending' && (
                     <>
                         <form onSubmit={submitBudgetApproval}>
                             <label style={{ display: 'block', fontWeight: 600, marginBottom: 8 }}>
@@ -593,11 +592,6 @@ export default function Show({
                     </>
                 )}
 
-                {budgetStatus === 'pending' && isSimulated && (
-                    <p style={{ color: '#b45309' }}>
-                        Pengajuan anggaran data simulasi tidak dapat diproses.
-                    </p>
-                )}
 
                 {budgetStatus === 'approved' && (
                     <p style={{ color: '#16734f', fontWeight: 600 }}>
@@ -725,9 +719,9 @@ export default function Show({
 
 {distribution.report_status === 'approved' && (
     <div style={{
-        background: isSimulated ? '#fff7ed' : '#e8f7ee',
-        border: `1px solid ${isSimulated ? '#fed7aa' : '#b7e4c7'}`,
-        color: isSimulated ? '#9a3412' : '#176b42',
+        background: '#e8f7ee',
+        border: '1px solid #b7e4c7',
+        color: '#176b42',
         borderRadius: 12,
         padding: 20,
         marginBottom: 20,
@@ -1332,11 +1326,11 @@ export default function Show({
                                                     borderRadius: 6,
                                                     fontSize: 12,
                                                     fontWeight: 600,
-                                                    background: expense.is_simulated ? '#fff7ed' : '#e8f7ee',
-                                                    color: expense.is_simulated ? '#c2410c' : '#16734f',
+                                                    background: '#e8f7ee',
+                                                    color: '#16734f',
                                                 }}
                                             >
-                                                {expense.is_simulated ? 'SIMULASI' : 'NYATA'}
+                                               TERCATAT
                                             </span>
                                         </td>
                                         <td style={{ padding: 13 }}>

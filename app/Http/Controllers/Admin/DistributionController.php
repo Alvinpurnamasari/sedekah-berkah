@@ -291,22 +291,17 @@ class DistributionController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        $realExpenses = $expenses->filter(function ($expense) {
-            return !(bool) $expense->is_simulated;
-        });
-
         $expenseSummary = [
-            'total' => (int) $realExpenses->sum('amount'),
-
-            'approved' => (int) $realExpenses
+            'total' => (int) $expenses->sum('amount'),
+        
+            'approved' => (int) $expenses
                 ->where('approval_status', 'approved')
                 ->sum('amount'),
-
-            'pending' => (int) $realExpenses
+        
+            'pending' => (int) $expenses
                 ->where('approval_status', 'pending')
                 ->sum('amount'),
         ];
-
         return Inertia::render('Admin/Distributions/Show', [
             'distribution' => $distribution,
             'expenses' => $expenses,
@@ -344,11 +339,7 @@ class DistributionController extends Controller
      
              abort_if(!$distribution, 404);
      
-             abort_if(
-                 (bool) $distribution->is_simulated,
-                 403,
-                 'Data simulasi tidak dapat dicatat sebagai realisasi keuangan.'
-             );
+           
      
              abort_if(
                  $distribution->budget_status !== 'approved',
@@ -363,13 +354,12 @@ class DistributionController extends Controller
                  'Realisasi tidak dapat diubah karena laporan sudah diajukan atau disetujui.'
              );
      
-             // Hitung pengeluaran nyata yang sudah disetujui dan dibayar.
-             $paidTotal = (int) DB::table('expenses')
-                 ->where('distribution_id', $id)
-                 ->where('approval_status', 'approved')
-                 ->where('payment_status', 'paid')
-                 ->where('is_simulated', false)
-                 ->sum('amount');
+            // Hitung seluruh pengeluaran yang sudah disetujui dan dibayar.
+            $paidTotal = (int) DB::table('expenses')
+            ->where('distribution_id', $id)
+            ->where('approval_status', 'approved')
+            ->where('payment_status', 'paid')
+            ->sum('amount');
      
              $approvedBudget = (int) $distribution->approved_budget;
      
@@ -627,11 +617,7 @@ public function submitReport(string $id)
 
         abort_if(!$distribution, 404);
 
-        abort_if(
-            (bool) $distribution->is_simulated,
-            403,
-            'Data simulasi tidak dapat diajukan sebagai laporan nyata.'
-        );
+
 
         abort_if(
             $distribution->budget_status !== 'approved',

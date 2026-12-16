@@ -16,21 +16,17 @@ class DistributionController extends Controller
     {
         $summary = [
             'totalActivities' => DB::table('distributions')
-                ->where('is_simulated', false)
                 ->count(),
         
             'totalDistributed' => (int) DB::table('distributions')
-                ->where('is_simulated', false)
                 ->where('status', 'completed')
                 ->sum('total_cost'),
         
             'totalRecipients' => (int) DB::table('distributions')
-                ->where('is_simulated', false)
                 ->where('status', 'completed')
                 ->sum('actual_quantity'),
         
             'pendingReports' => DB::table('distributions')
-                ->where('is_simulated', false)
                 ->where('report_status', 'pending')
                 ->count(),
         ];
@@ -189,11 +185,7 @@ public function show(string $id)
         ->orderByDesc('created_at')
         ->get();
     
-    $realExpenses = $expenses->filter(function ($expense) {
-        return !(bool) $expense->is_simulated;
-    });
-
-    $paidExpenses = $realExpenses
+        $paidExpenses = $expenses
         ->where('approval_status', 'approved')
         ->where('payment_status', 'paid');
 
@@ -202,13 +194,13 @@ public function show(string $id)
     $approvedBudget = (int) ($distribution->approved_budget ?? 0);
 
     $expenseSummary = [
-        'total' => (int) $realExpenses->sum('amount'),
+        'total' => (int) $expenses->sum('amount'),
 
-        'approved' => (int) $realExpenses
+        'approved' => (int) $expenses
             ->where('approval_status', 'approved')
             ->sum('amount'),
 
-        'pending' => (int) $realExpenses
+        'pending' => (int) $expenses
             ->where('approval_status', 'pending')
             ->sum('amount'),
 
@@ -247,12 +239,6 @@ public function show(string $id)
                 ->first();
 
             abort_if(!$distribution, 404);
-
-            abort_if(
-                (bool) $distribution->is_simulated,
-                403,
-                'Data simulasi tidak dapat disetujui.'
-            );
 
             abort_if(
                 $distribution->budget_status !== 'pending',
@@ -359,11 +345,7 @@ public function show(string $id)
 
             abort_if(!$distribution, 404);
 
-            abort_if(
-                (bool) $distribution->is_simulated,
-                403,
-                'Data simulasi tidak dapat diperiksa.'
-            );
+            
 
             abort_if(
                 $distribution->budget_status !== 'pending',
@@ -627,11 +609,6 @@ public function saveRealization(Request $request, string $id)
 
         abort_if(!$distribution, 404);
 
-        abort_if(
-            (bool) $distribution->is_simulated,
-            403,
-            'Data simulasi tidak dapat dicatat sebagai realisasi keuangan.'
-        );
 
         abort_if(
             $distribution->budget_status !== 'approved',
@@ -651,7 +628,6 @@ public function saveRealization(Request $request, string $id)
             ->where('distribution_id', $id)
             ->where('approval_status', 'approved')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->sum('amount');
 
         $approvedBudget = (int) $distribution->approved_budget;
@@ -883,10 +859,9 @@ public function toggleDocumentVisibility(string $id, int $documentId)
             abort_if(
                 $distribution->status !== 'completed' ||
                 $distribution->report_status !== 'approved' ||
-                !(bool) $distribution->is_published ||
-                (bool) $distribution->is_simulated,
+                !(bool) $distribution->is_published,
                 403,
-                'Dokumentasi hanya dapat dipublikasikan dari laporan nyata yang sudah disetujui dan diterbitkan.'
+                'Dokumentasi hanya dapat dipublikasikan dari laporan yang sudah disetujui dan diterbitkan.'
             );
         }
 
@@ -930,13 +905,7 @@ public function approveReport(string $id)
 
         abort_if(!$distribution, 404);
 
-        // Data simulasi tidak boleh disetujui.
-        abort_if(
-            (bool) $distribution->is_simulated,
-            403,
-            'Data simulasi tidak dapat disetujui.'
-        );
-
+     
         // Penyaluran harus sudah selesai.
         abort_if(
             $distribution->status !== 'completed',
@@ -1020,12 +989,7 @@ public function requestRevision(Request $request, string $id)
 
         abort_if(!$distribution, 404);
 
-        abort_if(
-            (bool) $distribution->is_simulated,
-            403,
-            'Data simulasi tidak dapat diperiksa atau diminta revisi.'
-        );
-
+        
         abort_if(
             $distribution->report_status !== 'pending',
             403,
