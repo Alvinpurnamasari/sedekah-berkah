@@ -249,7 +249,26 @@ Route::get('/', function () {
             ] : null,
         ];
     });
-
+    $documentationPhotos = \App\Models\GoodnessStoryDocument::query()
+        ->where('file_type', 'photo')
+        ->whereHas('story', function ($query) {
+            $query->where('status', 'published')
+                ->whereNotNull('published_at');
+        })
+        ->orderByDesc('created_at')
+        ->take(6)
+        ->get()
+        ->map(function ($document) {
+            return [
+                'id' => $document->id,
+                'caption' => $document->caption,
+                'url' => route(
+                    'public.stories.documents.show',
+                    $document->id
+                ),
+            ];
+        })
+        ->values();
         return Inertia::render('Public/Home', [
             'campaigns' => $campaigns,
             'stats' => [
@@ -269,6 +288,7 @@ Route::get('/', function () {
 
             'programCategories' => $programCategories,
             'stories' => $stories,
+            'documentationPhotos' => $documentationPhotos,
         ]);
     })->name('home');
 
