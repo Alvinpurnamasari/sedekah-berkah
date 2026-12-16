@@ -22,7 +22,6 @@ class DistributionReportController extends Controller
             ->where('distributions.status', 'completed')
             ->where('distributions.report_status', 'approved')
             ->where('distributions.is_published', true)
-            ->where('distributions.is_simulated', false)
             ->select(
                 'distributions.id',
                 'distributions.campaign_id',
@@ -46,7 +45,6 @@ class DistributionReportController extends Controller
         ->where('expense_type', 'distribution_detail')
         ->where('approval_status', 'approved')
         ->where('payment_status', 'paid')
-        ->where('is_simulated', false)
             ->select(
                 'id',
                 'distribution_id',

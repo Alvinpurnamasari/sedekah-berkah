@@ -20,8 +20,7 @@ class ReportController extends Controller
         );
 
         $baseQuery = DB::table('distributions')
-            ->where('distributions.region_id', $regionId)
-            ->where('distributions.is_simulated', false);
+            ->where('distributions.region_id', $regionId);
 
         // Ringkasan status laporan
         $summary = [
@@ -53,7 +52,6 @@ class ReportController extends Controller
                 'campaigns.id'
             )
             ->where('distributions.region_id', $regionId)
-            ->where('distributions.is_simulated', false)
             ->select(
                 'distributions.id',
                 'distributions.title',

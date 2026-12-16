@@ -20,14 +20,12 @@ class CampaignController extends Controller
         ])
         ->withSum([
             'donations as collected_amount' => function ($query) {
-                $query->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $query->where('payment_status', 'paid');
             },
         ], 'donation_amount')
         ->withCount([
             'donations as donor_count' => function ($query) {
-                $query->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $query->where('payment_status', 'paid');
             },
         ])
         ->whereIn('status', ['published', 'active'])
@@ -51,14 +49,12 @@ class CampaignController extends Controller
         ])
         ->withSum([
             'donations as collected_amount' => function ($query) {
-                $query->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $query->where('payment_status', 'paid');
             },
         ], 'donation_amount')
         ->withCount([
             'donations as donor_count' => function ($query) {
-                $query->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $query->where('payment_status', 'paid');
             },
         ])
         ->where('slug', $slug)
@@ -81,14 +77,12 @@ class CampaignController extends Controller
         ])
         ->withSum([
             'donations as collected_amount' => function ($query) {
-                $query->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $query->where('payment_status', 'paid');
             },
         ], 'donation_amount')
         ->withCount([
             'donations as donor_count' => function ($query) {
-                $query->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $query->where('payment_status', 'paid');
             },
         ])
         ->where('slug', $slug)

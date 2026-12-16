@@ -72,8 +72,7 @@ class PaymentWebhookController extends Controller
         }
 
         
-$ignoredSimulation = DB::transaction(function () use ($payload, $providerStatus, $newStatus) {
-
+        DB::transaction(function () use ($payload, $providerStatus, $newStatus) {
     // Kunci donasi agar webhook bersamaan tidak mengubah data secara bersamaan.
     $donation = Donation::where(
         'donation_code',
@@ -84,10 +83,6 @@ $ignoredSimulation = DB::transaction(function () use ($payload, $providerStatus,
         abort(404, 'Donation not found.');
     }
     
-    // Tolak transaksi simulasi.
-    if ($donation->is_simulated) {
-        return true;
-    }
     
     // Pastikan catatan transaksi gateway tersedia.
     $payment = DB::table('payment_transactions')
@@ -119,10 +114,6 @@ $ignoredSimulation = DB::transaction(function () use ($payload, $providerStatus,
         abort(404, 'Donation not found.');
     }
 
-    // Jangan pernah memproses webhook untuk transaksi simulasi.
-    if ($donation->is_simulated) {
-        return true;
-    }
 
     $oldStatus = $donation->payment_status;
 
@@ -163,12 +154,6 @@ $ignoredSimulation = DB::transaction(function () use ($payload, $providerStatus,
 
     return false;
 });
-
-if ($ignoredSimulation) {
-    return response()->json([
-        'message' => 'Simulated transaction ignored.',
-    ], 200);
-}
 
 
         return response()->json([

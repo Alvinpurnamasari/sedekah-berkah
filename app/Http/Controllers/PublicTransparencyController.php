@@ -15,13 +15,11 @@ class PublicTransparencyController extends Controller
             ->where('status', 'completed')
             ->where('report_status', 'approved')
             ->where('is_published', true)
-            ->where('is_simulated', false)
             ->select('id');
 
         // Dana terkumpul dari donasi nyata yang sudah dibayar.
         $donationTotal = (int) DB::table('donations')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->selectRaw(
                 'COALESCE(SUM(donation_amount + operational_support), 0) as total'
             )
@@ -64,7 +62,6 @@ class PublicTransparencyController extends Controller
         // Total biaya utama dari penyaluran nyata yang dipublikasikan.
         $distributedTotal = (int) DB::table('distributions')
             ->whereIn('id', $publishedIds)
-            ->where('is_simulated', false)
             ->sum('total_cost');
 
         // Rincian biaya kegiatan yang sudah disetujui.
@@ -73,7 +70,6 @@ class PublicTransparencyController extends Controller
             ->whereIn('distribution_id', $reportIds)
             ->where('expense_type', 'distribution_detail')
             ->where('approval_status', 'approved')
-            ->where('is_simulated', false)
             ->select(
                 'id',
                 'distribution_id',
@@ -92,7 +88,6 @@ class PublicTransparencyController extends Controller
             ->whereNull('distribution_id')
             ->where('expense_type', 'additional')
             ->where('approval_status', 'approved')
-            ->where('is_simulated', false)
             ->select(
                 'id',
                 'campaign_id',
@@ -112,13 +107,11 @@ class PublicTransparencyController extends Controller
 
         // Penerima manfaat dari laporan yang dipublikasikan.
         $beneficiaryTotal = (int) $reports
-            ->where('is_simulated', false)
             ->sum('actual_quantity');
 
         // Perbandingan dana masuk per bulan.
         $monthlyDonations = DB::table('donations')
         ->where('payment_status', 'paid')
-        ->where('is_simulated', false)
         ->selectRaw("
             DATE_FORMAT(created_at, '%Y-%m') as month,
             SUM(donation_amount + operational_support) as total
@@ -131,7 +124,6 @@ class PublicTransparencyController extends Controller
         ->where('status', 'completed')
         ->where('report_status', 'approved')
         ->where('is_published', true)
-        ->where('is_simulated', false)
         ->selectRaw("
             DATE_FORMAT(distribution_date, '%Y-%m') as month,
             SUM(total_cost) as total
@@ -161,7 +153,6 @@ class PublicTransparencyController extends Controller
         // Pengeluaran berdasarkan kategori.
         $expenseCategories = DB::table('expenses')
         ->where('approval_status', 'approved')
-        ->where('is_simulated', false)
         ->select('expense_category')
         ->selectRaw('SUM(amount) as total')
         ->groupBy('expense_category')

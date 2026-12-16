@@ -17,7 +17,6 @@ class TrackingController extends Controller
             ->join('donations', 'campaigns.id', '=', 'donations.campaign_id')
             ->where('donations.user_id', $userId)
             ->where('donations.payment_status', 'paid')
-            ->where('donations.is_simulated', false)
             ->select(
                 'campaigns.id',
                 'campaigns.title',
@@ -57,7 +56,6 @@ class TrackingController extends Controller
         $donationTotals = DB::table('donations')
             ->whereIn('campaign_id', $programCampaignIds)
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->select('campaign_id')
             ->selectRaw('SUM(COALESCE(donation_amount, 0)) as total_donations')
             ->groupBy('campaign_id')
@@ -68,7 +66,6 @@ class TrackingController extends Controller
         $allocationTotals = DB::table('distributions')
             ->whereIn('campaign_id', $programCampaignIds)
             ->where('budget_status', 'approved')
-            ->where('is_simulated', false)
             ->select('campaign_id')
             ->selectRaw('SUM(COALESCE(approved_budget, 0)) as allocated_budget')
             ->groupBy('campaign_id')
@@ -81,7 +78,6 @@ class TrackingController extends Controller
             ->where('expense_type', 'distribution_detail')
             ->where('approval_status', 'approved')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->select('campaign_id')
             ->selectRaw('SUM(COALESCE(amount, 0)) as total_expenses')
             ->groupBy('campaign_id')
@@ -137,7 +133,6 @@ class TrackingController extends Controller
         $distributions = DB::table('distributions')
             ->join('campaigns', 'distributions.campaign_id', '=', 'campaigns.id')
             ->whereIn('distributions.campaign_id', $campaignIds)
-            ->where('distributions.is_simulated', false)
             ->where(function ($query) {
                 $query->where(function ($q) {
                     $q->where('distributions.budget_status', 'approved')

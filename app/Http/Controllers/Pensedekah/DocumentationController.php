@@ -28,7 +28,6 @@ class DocumentationController extends Controller
             ->where('d.status', 'completed')
             ->where('d.report_status', 'approved')
             ->where('d.is_published', true)
-            ->where('d.is_simulated', false)
             ->where('dd.is_public', true)
             ->select(
                 'dd.id',

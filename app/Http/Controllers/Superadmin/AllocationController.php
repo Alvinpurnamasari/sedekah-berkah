@@ -85,7 +85,7 @@ class AllocationController extends Controller
             ->groupBy('campaign_id');
 
         // Rekap pengeluaran program yang benar-benar sudah dibayar.
-        // Pengeluaran simulasi, pending, dan ditolak tidak dihitung.
+        // Pengeluaran yang belum disetujui atau belum dibayar tidak dihitung.
         $expenseTotals = DB::table('expenses')
             ->select('campaign_id')
             ->selectRaw('SUM(amount) as total_expenses')
@@ -96,7 +96,7 @@ class AllocationController extends Controller
             ->groupBy('campaign_id');
 
         // Rekap anggaran penyaluran yang sudah disetujui.
-        // Hanya penyaluran riil dengan status anggaran approved.
+        // Penyaluran dengan status anggaran approved.
         $allocationTotals = DB::table('distributions')
             ->select('campaign_id')
             ->selectRaw('SUM(approved_budget) as total_allocated_budget')

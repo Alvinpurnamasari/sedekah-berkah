@@ -14,8 +14,7 @@ class DashboardController extends Controller
         $userId = $request->user()->id;
 
         $donations = DB::table('donations')
-            ->where('user_id', $userId)
-            ->where('is_simulated', false);
+            ->where('user_id', $userId);
 
         $summary = [
             'totalDonations' => (clone $donations)->count(),
@@ -69,7 +68,6 @@ class DashboardController extends Controller
      $donationTotals = DB::table('donations')
          ->whereIn('campaign_id', $programCampaignIds)
          ->where('payment_status', 'paid')
-         ->where('is_simulated', false)
          ->select('campaign_id')
          ->selectRaw('SUM(COALESCE(donation_amount, 0)) as total')
          ->groupBy('campaign_id')
@@ -80,7 +78,6 @@ class DashboardController extends Controller
      $allocationTotals = DB::table('distributions')
          ->whereIn('campaign_id', $programCampaignIds)
          ->where('budget_status', 'approved')
-         ->where('is_simulated', false)
          ->select('campaign_id')
          ->selectRaw('SUM(COALESCE(approved_budget, 0)) as total')
          ->groupBy('campaign_id')
@@ -93,7 +90,6 @@ class DashboardController extends Controller
          ->where('expense_type', 'distribution_detail')
          ->where('approval_status', 'approved')
          ->where('payment_status', 'paid')
-         ->where('is_simulated', false)
          ->select('campaign_id')
          ->selectRaw('SUM(COALESCE(amount, 0)) as total')
          ->groupBy('campaign_id')
@@ -137,7 +133,6 @@ class DashboardController extends Controller
         // Kegiatan penyaluran yang boleh dilihat Pensedekah.
         $distributions = DB::table('distributions')
             ->whereIn('campaign_id', $supportedCampaignIds)
-            ->where('is_simulated', false)
             ->where(function ($query) {
                 $query->where(function ($q) {
                     $q->where('budget_status', 'approved')

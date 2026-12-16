@@ -277,7 +277,6 @@ public function index()
             ->where('region_id', $regionId)
             ->where('status', 'completed')
             ->where('report_status', 'approved')
-            ->where('is_simulated', false)
             ->where(function ($query) use ($currentDistributionId) {
                 $query->whereDoesntHave('goodnessStory');
     

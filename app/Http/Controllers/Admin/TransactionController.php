@@ -27,7 +27,6 @@ class TransactionController extends Controller
         $summaryData = DB::table('donations')
             ->join('campaigns', 'campaigns.id', '=', 'donations.campaign_id')
             ->where('campaigns.region_id', $regionId)
-            ->where('donations.is_simulated', false)
             ->selectRaw("
                 COUNT(*) as total,
                 SUM(CASE WHEN donations.payment_status = 'paid' THEN 1 ELSE 0 END) as paid,
@@ -143,7 +142,6 @@ class TransactionController extends Controller
             )
             ->where('donations.id', $id)
             ->where('campaigns.region_id', $regionId)
-            ->where('donations.is_simulated', false)
             ->select(
                 'donations.id',
                 'donations.donation_code',

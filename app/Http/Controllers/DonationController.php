@@ -369,7 +369,6 @@ class DonationController extends Controller
 
     $donation = Donation::where('donation_code', $code)
         ->where('user_id', $user->id)
-        ->where('is_simulated', false)
         ->where('proof_status', 'rejected')
         ->where('payment_status', 'pending')
         ->firstOrFail();

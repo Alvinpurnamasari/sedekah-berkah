@@ -85,7 +85,6 @@ class ExpenseController extends Controller
                 }
     
                 $usedBudget = Expense::where('distribution_id', $distribution->id)
-                    ->where('is_simulated', (bool) $distribution->is_simulated)
                     ->whereIn('approval_status', ['pending', 'approved'])
                     ->sum('amount');
     
@@ -211,13 +210,6 @@ public function recordPayment(Request $request, $id)
                         'proof' => 'Data penyaluran tidak ditemukan.',
                     ]);
                 }
-
-                if ((bool) $expense->is_simulated !== (bool) $distribution->is_simulated) {
-                    throw ValidationException::withMessages([
-                        'proof' => 'Status simulasi pengeluaran tidak sesuai dengan kegiatan penyaluran.',
-                    ]);
-                }
-               
                 
                 if ($distribution->budget_status !== 'approved') {
                     throw ValidationException::withMessages([
@@ -229,7 +221,6 @@ public function recordPayment(Request $request, $id)
                     ->where('distribution_id', $distribution->id)
                     ->where('approval_status', 'approved')
                     ->where('payment_status', 'paid')
-                    ->where('is_simulated', (bool) $distribution->is_simulated)
                     ->sum('amount');
 
                 $paidAfter = $paidBefore + (int) $expense->amount;
@@ -313,13 +304,10 @@ public function recordPayment(Request $request, $id)
                 'paid_by' => Auth::id(),
             ]);
 
-            /*
-             * JURNAL OTOMATIS
-             *
-             * Pengeluaran simulasi tidak menghasilkan jurnal nyata.
-             */
-            if (!$expense->is_simulated) {
-
+           /*
+            * JURNAL OTOMATIS
+            * Seluruh pengeluaran menghasilkan jurnal.
+            */
                 // Pastikan belum ada jurnal untuk sumber pengeluaran ini.
                 $existingJournal = DB::table('journal_entries')
                     ->where('source_type', 'expense')
@@ -415,7 +403,7 @@ public function recordPayment(Request $request, $id)
                 $expense->update([
                     'journal_entry_id' => $postedJournal->id,
                 ]);
-            }
+            
 
             // Perbarui rekap total biaya aktual penyaluran.
             if ($distribution) {
@@ -423,7 +411,6 @@ public function recordPayment(Request $request, $id)
                     ->where('distribution_id', $distribution->id)
                     ->where('approval_status', 'approved')
                     ->where('payment_status', 'paid')
-                    ->where('is_simulated', (bool) $distribution->is_simulated)
                     ->sum('amount');
 
                 DB::table('distributions')

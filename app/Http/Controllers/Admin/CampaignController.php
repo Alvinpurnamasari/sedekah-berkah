@@ -34,14 +34,13 @@ public function index(Request $request)
         ->with(['category', 'beneficiaryTargets'])
         ->withSum([
             'donations as collected_amount' => function ($q) {
-                $q->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $q->where('payment_status', 'paid');
+                    
             }
         ], 'donation_amount')
         ->withCount([
             'donations as donor_count' => function ($q) {
-                $q->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $q->where('payment_status', 'paid');
             }
         ]);
 
@@ -91,14 +90,12 @@ public function show(string $id)
         ])
         ->withSum([
             'donations as collected_amount' => function ($query) {
-                $query->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $query->where('payment_status', 'paid');
             },
         ], 'donation_amount')
         ->withCount([
             'donations as donor_count' => function ($query) {
-                $query->where('payment_status', 'paid')
-                    ->where('is_simulated', false);
+                $query->where('payment_status', 'paid');
             },
         ])
         ->findOrFail($id);
