@@ -295,12 +295,6 @@ public function approveProof(
             ]);
         }
 
-        if ((bool) $donation->is_simulated) {
-            throw ValidationException::withMessages([
-                'proof' => 'Donasi simulasi tidak dapat diverifikasi sebagai pembayaran nyata.',
-            ]);
-        }
-
         $donationAmount = (int) $donation->donation_amount;
         $operationalSupport = (int) $donation->operational_support;
         $totalAmount = $donationAmount + $operationalSupport;
@@ -575,11 +569,6 @@ public function rejectProof(Request $request, string $id)
             ]);
         }
 
-        if ((bool) $donation->is_simulated) {
-            throw ValidationException::withMessages([
-                'proof' => 'Donasi simulasi tidak dapat diproses melalui verifikasi transfer.',
-            ]);
-        }
 
         $payment = DB::table('payment_transactions')
             ->where('donation_id', $id)

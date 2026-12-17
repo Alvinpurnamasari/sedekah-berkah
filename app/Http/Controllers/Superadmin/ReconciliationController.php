@@ -137,7 +137,6 @@ private function applyPendingCondition($query): void
                 '=',
                 'donations.campaign_id'
             )
-            ->where('donations.is_simulated', false)
             ->select(
                 'donations.id',
                 'donations.donation_code',
@@ -305,8 +304,7 @@ private function applyPendingCondition($query): void
                 ];
             });
 
-        $base = DB::table('donations')
-            ->where('is_simulated', false);
+        $base = DB::table('donations');
 
         $total = (clone $base)->count();
 

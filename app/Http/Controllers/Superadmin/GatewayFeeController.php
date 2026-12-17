@@ -18,10 +18,9 @@ class GatewayFeeController extends Controller
                 '=',
                 'payment_transactions.donation_id'
             )
-            ->where('payment_transactions.status', 'paid')
-            ->where('donations.is_simulated', false);
+            ->where('payment_transactions.status', 'paid');
 
-        // Ringkasan biaya dari transaksi pembayaran nyata yang berhasil.
+        // Ringkasan biaya dari transaksi pembayaran yang berhasil.
         $summary = (clone $baseQuery)
             ->selectRaw('
                 COUNT(*) as total_transactions,

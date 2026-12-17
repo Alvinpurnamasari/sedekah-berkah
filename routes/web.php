@@ -66,7 +66,6 @@ Route::get('/', function () {
     // Total sedekah dari donasi nyata yang sudah dibayar.
     $totalSedekah = (int) DB::table('donations')
         ->where('payment_status', 'paid')
-        ->where('is_simulated', false)
         ->selectRaw('COALESCE(SUM(donation_amount + operational_support), 0) as total')
         ->value('total');
 
@@ -74,8 +73,7 @@ Route::get('/', function () {
     $distributions = DB::table('distributions')
         ->where('status', 'completed')
         ->where('report_status', 'approved')
-        ->where('is_published', true)
-        ->where('is_simulated', false);
+        ->where('is_published', true);
 
     $totalDisalurkan = (int) (clone $distributions)->sum('total_cost');
     $totalPenerima = (int) (clone $distributions)->sum('actual_quantity');
@@ -83,7 +81,6 @@ Route::get('/', function () {
     // Menghitung donatur unik dari donasi nyata yang sudah dibayar.
     $totalPensedekah = (int) DB::table('donations')
         ->where('payment_status', 'paid')
-        ->where('is_simulated', false)
         ->selectRaw("
             COUNT(DISTINCT COALESCE(
                 user_id,
@@ -99,7 +96,6 @@ Route::get('/', function () {
         ->where('status', 'completed')
         ->where('report_status', 'approved')
         ->where('is_published', true)
-        ->where('is_simulated', false)
         ->get(['id', 'campaign_id', 'total_cost']);
 
     $reportIds = $publishedDistributions->pluck('id');
@@ -119,7 +115,6 @@ Route::get('/', function () {
         ->whereNull('distribution_id')
         ->where('expense_type', 'additional')
         ->where('approval_status', 'approved')
-        ->where('is_simulated', false)
         ->sum('amount');
 
     // Total penggunaan dana.
@@ -131,7 +126,6 @@ Route::get('/', function () {
     // Dukungan operasional dari donasi berhasil.
     $operationalSupportTotal = (int) DB::table('donations')
         ->where('payment_status', 'paid')
-        ->where('is_simulated', false)
         ->sum('operational_support');
 
         // Data kampanye untuk halaman utama.
@@ -158,15 +152,13 @@ Route::get('/', function () {
                 $query->from('donations')
                     ->selectRaw('COALESCE(SUM(donation_amount), 0)')
                     ->whereColumn('donations.campaign_id', 'campaigns.id')
-                    ->where('donations.payment_status', 'paid')
-                    ->where('donations.is_simulated', false);
+                    ->where('donations.payment_status', 'paid');
             }, 'collected_amount')
             ->selectSub(function ($query) {
                 $query->from('donations')
                     ->selectRaw('COUNT(*)')
                     ->whereColumn('donations.campaign_id', 'campaigns.id')
-                    ->where('donations.payment_status', 'paid')
-                    ->where('donations.is_simulated', false);
+                    ->where('donations.payment_status', 'paid');
             }, 'donation_count')
             ->whereIn('campaigns.status', ['published', 'active'])
             ->orderByDesc('campaigns.created_at')
@@ -268,7 +260,7 @@ Route::get('/', function () {
     ->where('distributions.is_published', true)
     ->where('distribution_documents.file_type', 'photo')
     ->orderByDesc('distribution_documents.created_at')
-    ->take(6)
+    ->take(3)
     ->select(
         'distribution_documents.id',
         'distribution_documents.caption',
@@ -332,15 +324,13 @@ Route::get('/program', function () {
             $query->from('donations')
                 ->selectRaw('COALESCE(SUM(donation_amount), 0)')
                 ->whereColumn('donations.campaign_id', 'campaigns.id')
-                ->where('donations.payment_status', 'paid')
-                ->where('donations.is_simulated', false);
+                ->where('donations.payment_status', 'paid');
         }, 'collected_amount')
         ->selectSub(function ($query) {
             $query->from('donations')
                 ->selectRaw('COUNT(*)')
                 ->whereColumn('donations.campaign_id', 'campaigns.id')
-                ->where('donations.payment_status', 'paid')
-                ->where('donations.is_simulated', false);
+                ->where('donations.payment_status', 'paid');
         }, 'donation_count')
         ->selectSub(function ($query) {
             $query->from('donations')
@@ -354,8 +344,7 @@ Route::get('/program', function () {
                     "GROUP_CONCAT(DISTINCT beneficiary_targets.name SEPARATOR '||')"
                 )
                 ->whereColumn('donations.campaign_id', 'campaigns.id')
-                ->where('donations.payment_status', 'paid')
-                ->where('donations.is_simulated', false);
+                ->where('donations.payment_status', 'paid');
         }, 'beneficiary_names')
         ->whereIn('campaigns.status', ['published', 'active'])
         ->orderByDesc('campaigns.created_at')
@@ -585,8 +574,7 @@ if ($regionId) {
     $donationsQuery = DB::table('donations')
         ->join('campaigns', 'donations.campaign_id', '=', 'campaigns.id')
         ->where('campaigns.region_id', $regionId)
-        ->where('donations.payment_status', 'paid')
-        ->where('donations.is_simulated', false);
+        ->where('donations.payment_status', 'paid');
 
     $summary['verifiedFunds'] = (clone $donationsQuery)
         ->sum(DB::raw('donations.donation_amount + donations.operational_support'));
@@ -597,21 +585,18 @@ if ($regionId) {
     $summary['distributionSchedules'] = DB::table('distributions')
         ->where('region_id', $regionId)
         ->where('status', 'planned')
-        ->where('is_simulated', false)
         ->count();
 
     // Laporan menunggu persetujuan berdasarkan wilayah.
     $summary['pendingReports'] = DB::table('distributions')
         ->where('region_id', $regionId)
         ->where('report_status', 'pending')
-        ->where('is_simulated', false)
         ->count();
 
     // Pengeluaran menunggu persetujuan berdasarkan wilayah.
     $summary['pendingExpenses'] = DB::table('expenses')
         ->where('region_id', $regionId)
         ->where('approval_status', 'pending')
-        ->where('is_simulated', false)
         ->count();
 }
 
@@ -789,16 +774,14 @@ Route::middleware('role:admin')
 
         // Total dana masuk dari donasi yang sudah dibayar
        
-        // Total dana masuk dari donasi riil seluruh wilayah
+        // Total dana masuk dari donasi seluruh wilayah
         $totalDanaMasuk = DB::table('donations')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->sum(DB::raw('donation_amount + operational_support'));
 
         // Total dana yang sudah disalurkan seluruh wilayah
         $danaDisalurkan = DB::table('distributions')
             ->where('status', 'completed')
-            ->where('is_simulated', false)
             ->sum('total_cost');
 
         // Dana yang belum disalurkan
@@ -808,7 +791,6 @@ Route::middleware('role:admin')
         // Total donatur unik seluruh wilayah
         $totalDonatur = DB::table('donations')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->selectRaw("
                 COUNT(DISTINCT COALESCE(
                     user_id,
@@ -822,13 +804,11 @@ Route::middleware('role:admin')
         // Total transaksi berhasil seluruh wilayah
         $transaksiBerhasil = DB::table('donations')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->count();
 
         // Pengeluaran menunggu persetujuan seluruh wilayah
         $menungguPersetujuan = DB::table('expenses')
             ->where('approval_status', 'pending')
-            ->where('is_simulated', false)
             ->count();
 
         // Lima aktivitas terbaru untuk Dashboard Superadmin

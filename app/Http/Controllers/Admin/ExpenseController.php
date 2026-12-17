@@ -142,7 +142,7 @@ class ExpenseController extends Controller
 
 /**
  * Mencatat pembayaran pengeluaran oleh Admin
- * dan membuat jurnal otomatis untuk pengeluaran nyata.
+ * dan membuat jurnal otomatis untuk seluruh pengeluaran.
  */
 public function recordPayment(Request $request, $id)
 {
@@ -404,6 +404,28 @@ public function recordPayment(Request $request, $id)
                     'journal_entry_id' => $postedJournal->id,
                 ]);
             
+                    // Catat aktivitas pembayaran ke audit log.
+                    DB::table('audit_logs')->insert([
+                        'user_id' => Auth::id(),
+                        'action' => 'expense_paid',
+                        'entity_type' => 'expense',
+                        'entity_id' => $expense->id,
+                        'metadata' => json_encode([
+                            'amount' => $expense->amount,
+                            'category' => $expense->expense_category,
+                            'expense_type' => $expense->expense_type,
+                            'payment_source' => $data['payment_source'],
+                            'payment_status' => 'paid',
+                            'journal_entry_id' => $postedJournal->id,
+                            'distribution_id' => $expense->distribution_id,
+                            'campaign_id' => $expense->campaign_id,
+                            'is_simulated' => (bool) $expense->is_simulated,
+                        ]),
+                        'ip_address' => $request->ip(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
 
             // Perbarui rekap total biaya aktual penyaluran.
             if ($distribution) {
@@ -432,7 +454,7 @@ public function recordPayment(Request $request, $id)
 
     return back()->with(
         'success',
-        'Pembayaran pengeluaran berhasil dicatat. Jurnal dibuat otomatis hanya untuk pengeluaran nyata.'
+        'Pembayaran pengeluaran berhasil dicatat. Jurnal dibuat otomatis.'
     );
 }
 

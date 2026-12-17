@@ -33,12 +33,11 @@ class ReportController extends Controller
         ];
     }
 
-    private function donationQuery(array $filters, bool $simulated = false)
+    private function donationQuery(array $filters)
     {
         return Donation::query()
             ->with('campaign:id,title')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', $simulated)
             ->when($filters['campaign_id'], fn ($q) =>
                 $q->where('campaign_id', $filters['campaign_id'])
             )
@@ -50,11 +49,10 @@ class ReportController extends Controller
             );
     }
 
-    private function distributionQuery(array $filters, bool $simulated = false)
+    private function distributionQuery(array $filters)
     {
         return Distribution::query()
             ->with(['campaign:id,title', 'creator:id,name', 'reviewer:id,name', 'documents'])
-            ->where('is_simulated', $simulated)
             ->when($filters['campaign_id'], fn ($q) =>
                 $q->where('campaign_id', $filters['campaign_id'])
             )
@@ -66,11 +64,10 @@ class ReportController extends Controller
             );
     }
 
-    private function expenseQuery(array $filters, bool $simulated = false)
+    private function expenseQuery(array $filters)
     {
         return Expense::query()
             ->with('campaign:id,title')
-            ->where('is_simulated', $simulated)
             ->where('approval_status', 'approved')
             ->where(function ($q) {
                 $q->where('expense_type', 'additional')
@@ -100,7 +97,6 @@ class ReportController extends Controller
             ->withCount([
                 'donations as paid_donations_count' => fn ($q) => $q
                     ->where('payment_status', 'paid')
-                    ->where('is_simulated', false),
             ])
             ->get();
 
@@ -108,8 +104,6 @@ class ReportController extends Controller
             ->latest()
             ->get();
 
-        $realReports = $reportDistributions->where('is_simulated', false);
-        $simulatedReports = $this->distributionQuery($filters, true)->get();
 
         $totalDonation = (clone $donations)->sum('donation_amount');
 
@@ -146,17 +140,15 @@ class ReportController extends Controller
                 ->where('status', 'completed')
                 ->sum('actual_quantity'),
 
-            'pending_reports' => $realReports
+            'pending_reports' => $reportDistributions
                 ->where('report_status', 'pending')->count(),
 
-            'approved_reports' => $realReports
+            'approved_reports' => $reportDistributions
                 ->where('report_status', 'approved')->count(),
 
-            'simulated_reports' => $simulatedReports->count(),
 
             'published_reports' => (clone $reportDistributions)
                 ->where('is_published', true)
-                ->where('is_simulated', false)
                 ->count(),
         ],
             'distributions' => $reportDistributions,
@@ -170,10 +162,6 @@ class ReportController extends Controller
         $donations = $this->donationQuery($filters)->get();
         $distributions = $this->distributionQuery($filters)->latest()->get();
         $expenses = $this->expenseQuery($filters)->get();
-
-        $simulatedDonations = $this->donationQuery($filters, true)->get();
-        $simulatedDistributions = $this->distributionQuery($filters, true)->latest()->get();
-        $simulatedExpenses = $this->expenseQuery($filters, true)->get();
 
         $totalDonation = $donations->sum('donation_amount');
         $totalOperationalSupport = $donations->sum('operational_support');
@@ -212,12 +200,9 @@ class ReportController extends Controller
             'donations',
             'distributions',
             'expenses',
-            'simulatedDonations',
-            'simulatedDistributions',
-            'simulatedExpenses',
             'summary',
             'selectedCampaign',
-            'generatedAt',  
+            'generatedAt',
         ))->setPaper('a4', 'landscape');
 
         return $pdf->download('laporan-sedekah-berkah.pdf');
@@ -236,27 +221,13 @@ public function exportExcel(Request $request)
 
     $spreadsheet = new Spreadsheet();
 
-    $sheets = [
-        [
-            'title' => 'Data Riil',
-            'simulated' => false,
-        ],
-        [
-            'title' => 'Data Simulasi',
-            'simulated' => true,
-        ],
-    ];
+    $sheet = $spreadsheet->getActiveSheet();
+    $sheet->setTitle('Laporan Sedekah');
 
-    foreach ($sheets as $index => $sheetData) {
-        $sheet = $index === 0
-            ? $spreadsheet->getActiveSheet()
-            : $spreadsheet->createSheet();
-
-        $sheet->setTitle($sheetData['title']);
 
         $sheet->fromArray([
             ['LAPORAN SEDEKAH BERKAH'],
-            ['Jenis Data', $sheetData['simulated'] ? 'SIMULASI' : 'RIIL'],
+            ['Jenis Data', 'Seluruh Data'],
             ['Filter Program', $selectedCampaign?->title ?? 'Semua Program'],
             ['Periode Mulai', $filters['start_date'] ?: '-'],
             ['Periode Selesai', $filters['end_date'] ?: '-'],
@@ -277,10 +248,8 @@ public function exportExcel(Request $request)
 
         // Header berada di baris 8, data dimulai dari baris 9.
         $row = 9;
-        $simulated = $sheetData['simulated'];
-
         // Data donasi
-        foreach ($this->donationQuery($filters, $simulated)->get() as $item) {
+        foreach ($this->donationQuery($filters)->get() as $item) {
             $principal = (int) $item->donation_amount;
             $operational = (int) $item->operational_support;
 
@@ -298,7 +267,7 @@ public function exportExcel(Request $request)
         }
 
         // Data penyaluran
-        foreach ($this->distributionQuery($filters, $simulated)->get() as $item) {
+        foreach ($this->distributionQuery($filters)->get() as $item) {
             $sheet->fromArray([[
                 'Penyaluran',
                 optional($item->distribution_date)->format('Y-m-d'),
@@ -313,7 +282,7 @@ public function exportExcel(Request $request)
         }
 
         // Data pengeluaran tambahan
-        foreach ($this->expenseQuery($filters, $simulated)->get() as $item) {
+        foreach ($this->expenseQuery($filters)->get() as $item) {
             $sheet->fromArray([[
                 'Pengeluaran Tambahan',
                 optional($item->created_at)->format('Y-m-d'),
@@ -356,7 +325,7 @@ public function exportExcel(Request $request)
 
         // Filter dimulai dari baris header
         $sheet->setAutoFilter('A8:I' . max(8, $row - 1));
-    }
+    
 
     $spreadsheet->setActiveSheetIndex(0);
 

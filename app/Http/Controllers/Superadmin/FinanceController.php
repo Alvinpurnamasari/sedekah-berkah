@@ -13,7 +13,6 @@ class FinanceController extends Controller
         // Pemasukan donasi nyata yang sudah dibayar
         $income = DB::table('donations')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->selectRaw('
                 COALESCE(SUM(donation_amount), 0) as donation_total,
                 COALESCE(SUM(operational_support), 0) as operational_total,
@@ -30,7 +29,6 @@ class FinanceController extends Controller
         // karena sudah termasuk dalam distributions.total_cost.
         $approvedExpense = (int) DB::table('expenses')
             ->where('approval_status', 'approved')
-            ->where('is_simulated', false)
             ->where(function ($query) {
                 $query->where('expense_type', 'additional')
                     ->orWhereNull('expense_type');
@@ -40,7 +38,6 @@ class FinanceController extends Controller
         // Pengeluaran tambahan yang masih menunggu persetujuan.
         $pendingExpense = (int) DB::table('expenses')
             ->where('approval_status', 'pending')
-            ->where('is_simulated', false)
             ->where(function ($query) {
                 $query->where('expense_type', 'additional')
                     ->orWhereNull('expense_type');
@@ -50,14 +47,12 @@ class FinanceController extends Controller
         // Total biaya penyaluran nyata yang sudah selesai.
         $distributionExpense = (int) DB::table('distributions')
             ->where('status', 'completed')
-            ->where('is_simulated', false)
             ->sum('total_cost');
 
         $campaignFinance = DB::table('campaigns')
             ->leftJoin('donations', function ($join) {
                 $join->on('campaigns.id', '=', 'donations.campaign_id')
-                    ->where('donations.payment_status', '=', 'paid')
-                    ->where('donations.is_simulated', '=', false);
+                    ->where('donations.payment_status', '=', 'paid');
             })
             ->select('campaigns.id', 'campaigns.title')
             ->selectRaw('
@@ -70,7 +65,6 @@ class FinanceController extends Controller
             ->get();
 
             $recentDonations = DB::table('donations')
-            ->where('donations.is_simulated', false)
             ->where('donations.payment_status', 'paid')
             ->join('campaigns', 'campaigns.id', '=', 'donations.campaign_id')
             ->select(
@@ -88,7 +82,6 @@ class FinanceController extends Controller
             ->get();
 
         $recentExpenses = DB::table('expenses')
-            ->where('expenses.is_simulated', false)
             ->leftJoin('campaigns', 'campaigns.id', '=', 'expenses.campaign_id')
             ->select(
                 'expenses.id',

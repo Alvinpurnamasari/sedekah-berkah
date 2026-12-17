@@ -81,7 +81,6 @@ class AllocationController extends Controller
             ->selectRaw('SUM(donation_amount) as total_donations')
             ->selectRaw('SUM(operational_support) as total_operational_support')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->groupBy('campaign_id');
 
         // Rekap pengeluaran program yang benar-benar sudah dibayar.
@@ -92,7 +91,6 @@ class AllocationController extends Controller
             ->where('expense_type', 'distribution_detail')
             ->where('approval_status', 'approved')
             ->where('payment_status', 'paid')
-            ->where('is_simulated', false)
             ->groupBy('campaign_id');
 
         // Rekap anggaran penyaluran yang sudah disetujui.
@@ -101,7 +99,6 @@ class AllocationController extends Controller
             ->select('campaign_id')
             ->selectRaw('SUM(approved_budget) as total_allocated_budget')
             ->where('budget_status', 'approved')
-            ->where('is_simulated', false)
             ->whereNotNull('campaign_id')
             ->groupBy('campaign_id');
 
@@ -169,7 +166,6 @@ class AllocationController extends Controller
             ->leftJoin('campaigns', 'campaigns.id', '=', 'distributions.campaign_id')
             ->leftJoin('ledger_accounts', 'ledger_accounts.id', '=', 'campaigns.ledger_account_id')
             ->where('distributions.budget_status', 'approved')
-            ->where('distributions.is_simulated', false)
             ->where(function ($query) {
                 $query->whereNull('ledger_accounts.id')
                     ->orWhere('ledger_accounts.fund_group', '!=', 'program');

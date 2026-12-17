@@ -115,7 +115,6 @@ class DocumentationController extends Controller
                 'distributions.campaign_id'
             )
             ->where('distributions.region_id', $regionId)
-            ->where('distributions.is_simulated', false)
             ->select('campaigns.id', 'campaigns.title')
             ->distinct()
             ->orderBy('campaigns.title')

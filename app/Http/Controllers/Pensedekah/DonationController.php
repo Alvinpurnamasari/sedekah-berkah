@@ -15,8 +15,7 @@ class DonationController extends Controller
         $userId = $request->user()->id;
 
         $baseQuery = DB::table('donations')
-            ->where('donations.user_id', $userId)
-            ->where('donations.is_simulated', false);
+            ->where('donations.user_id', $userId);
 
         $summary = [
             'totalDonations' => (clone $baseQuery)->count(),
@@ -80,7 +79,6 @@ class DonationController extends Controller
             )
             ->where('donations.user_id', $request->user()->id)
             ->where('donations.donation_code', $code)
-            ->where('donations.is_simulated', false)
             ->select(
                 'donations.id',
                 'donations.donation_code',
@@ -121,7 +119,6 @@ public function proof(Request $request, string $code)
     $donation = DB::table('donations')
         ->where('user_id', $request->user()->id)
         ->where('donation_code', $code)
-        ->where('is_simulated', false)
         ->first();
 
     abort_if(!$donation, 404);

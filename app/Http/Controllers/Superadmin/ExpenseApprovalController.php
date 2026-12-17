@@ -31,14 +31,12 @@ public function index()
                 ->withSum([
                     'expenses as approved_expenses_total' => function ($expenseQuery) {
                         $expenseQuery
-                            ->where('is_simulated', false)
                             ->where('approval_status', 'approved');
                     },
                 ], 'amount')
                 ->withSum([
                     'expenses as pending_expenses_total' => function ($expenseQuery) {
                         $expenseQuery
-                            ->where('is_simulated', false)
                             ->where('approval_status', 'pending');
                     },
                 ], 'amount');
@@ -83,7 +81,6 @@ public function approve(string $id)
             }
 
             $usedBudget = Expense::where('distribution_id', $distribution->id)
-                ->where('is_simulated', (bool) $distribution->is_simulated)
                 ->whereIn('approval_status', ['pending', 'approved'])
                 ->sum('amount');
 

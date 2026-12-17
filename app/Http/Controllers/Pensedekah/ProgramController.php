@@ -32,15 +32,13 @@ class ProgramController extends Controller
                 $query->from('donations')
                     ->selectRaw('COALESCE(SUM(donation_amount), 0)')
                     ->whereColumn('donations.campaign_id', 'campaigns.id')
-                    ->where('donations.payment_status', 'paid')
-                    ->where('donations.is_simulated', false);
+                    ->where('donations.payment_status', 'paid');
             }, 'collected_amount')
             ->selectSub(function ($query) {
                 $query->from('donations')
                     ->selectRaw('COUNT(*)')
                     ->whereColumn('donations.campaign_id', 'campaigns.id')
-                    ->where('donations.payment_status', 'paid')
-                    ->where('donations.is_simulated', false);
+                    ->where('donations.payment_status', 'paid');
             }, 'donation_count')
             ->selectSub(function ($query) {
                 $query->from('donations')
@@ -54,8 +52,7 @@ class ProgramController extends Controller
                         "GROUP_CONCAT(DISTINCT beneficiary_targets.name SEPARATOR '||')"
                     )
                     ->whereColumn('donations.campaign_id', 'campaigns.id')
-                    ->where('donations.payment_status', 'paid')
-                    ->where('donations.is_simulated', false);
+                    ->where('donations.payment_status', 'paid');
             }, 'beneficiary_names')
             ->whereIn('campaigns.status', ['published', 'active'])
             ->orderByDesc('campaigns.created_at')
