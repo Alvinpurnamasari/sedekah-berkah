@@ -54,7 +54,8 @@ export default function Index({ logs, actions, filters }) {
         // Pengeluaran
         'expense approved': 'Pengajuan pengeluaran disetujui',
         'expense rejected': 'Pengajuan pengeluaran ditolak',
-    
+        'expense paid': 'Pembayaran pengeluaran berhasil dicatat',
+            
         // Pengaturan
         'system settings updated': 'Pengaturan sistem diperbarui',
        

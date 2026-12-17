@@ -56,14 +56,14 @@ export default function AllocationIndex({
             value: allocation_totals.program_received,
             icon: TrendingUp,
             color: 'green',
-            description: 'Donasi riil yang berhasil dibayar',
+            description: 'Donasi yang berhasil dibayar',
         },
         {
             label: 'Pengeluaran Program',
             value: allocation_totals.program_expenses,
             icon: TrendingDown,
             color: 'blue',
-            description: 'Pengeluaran riil yang sudah dibayar',
+            description: 'Pengeluaran yang sudah dibayar',
         },
         {
             label: 'Saldo Dana Program',
@@ -358,16 +358,16 @@ export default function AllocationIndex({
                 <div className="sf-note">
                     <Info size={18} />
                     <span>
-                        Dana masuk hanya menghitung donasi riil berstatus paid.
-                        Pengeluaran hanya menghitung transaksi riil yang
+                        Dana masuk menghitung seluruh donasi berstatus paid.
+                        Pengeluaran menghitung seluruh transaksi yang
                         disetujui dan sudah dibayar. Anggaran dialokasikan
-                        berdasarkan penyaluran riil dengan status approved.
+                        berdasarkan penyaluran berstatus approved.
                         Dana belum dialokasikan dihitung dari dana masuk
                         dikurangi anggaran yang disetujui. Kekurangan dana
                         menunjukkan anggaran yang belum didukung dana masuk.
                         Anggaran yang belum terhubung ke akun program
-                        ditampilkan secara terpisah. Transaksi simulasi,
-                        pending, dan ditolak tidak diperhitungkan.
+                        ditampilkan secara terpisah. Transaksi pending
+                        dan ditolak tidak diperhitungkan.
                     </span>
                 </div>
                 </div>

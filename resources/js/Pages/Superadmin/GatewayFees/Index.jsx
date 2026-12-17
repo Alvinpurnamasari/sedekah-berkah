@@ -59,7 +59,7 @@ export default function Index({
         {
             title: 'Transaksi Berhasil',
             value: Number(summary.total_transactions || 0).toLocaleString('id-ID'),
-            description: 'Transaksi pembayaran nyata',
+            description: 'Transaksi pembayaran berhasil',
             icon: Receipt,
         },
         {
@@ -118,8 +118,8 @@ export default function Index({
                         <div>
                             <h3>Informasi Perhitungan</h3>
                             <p>
-                                Data hanya menghitung transaksi berhasil
-                                dari donasi nyata, bukan transaksi simulasi.
+                                Data menghitung seluruh transaksi pembayaran
+                                donasi yang berhasil.
                             </p>
                         </div>
                     </div>
@@ -135,8 +135,8 @@ export default function Index({
                                 <strong>Dasar pencatatan biaya</strong>
                                 <p style={{ marginTop: 6 }}>
                                     Biaya gateway mengikuti nilai yang tercatat
-                                    pada transaksi pembayaran. Transaksi yang
-                                    masih pending dan transaksi simulasi tidak
+                                    pada transaksi pembayaran berhasil.
+                                    Transaksi yang masih pending tidak
                                     dimasukkan dalam perhitungan.
                                 </p>
                             </div>

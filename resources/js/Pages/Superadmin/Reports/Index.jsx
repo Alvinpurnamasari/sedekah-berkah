@@ -61,7 +61,7 @@ export default function ReportsIndex({
             label: 'Total Pemasukan Donasi',
             value: rupiah(summary.total_income),
             icon: HandCoins,
-            description: 'Donasi riil yang sudah dibayar',
+            description: 'Donasi yang sudah dibayar',
             color: 'green',
         },
         {
@@ -93,19 +93,13 @@ export default function ReportsIndex({
             color: 'yellow',
         },
         {
-            label: 'Laporan Riil Disetujui',
+            label: 'Laporan Disetujui',
             value: Number(summary.approved_reports || 0).toLocaleString('id-ID'),
             icon: FileText,
             description: 'Laporan yang telah disetujui',
             color: 'dark',
         },
-        {
-            label: 'Laporan Simulasi',
-            value: Number(summary.simulated_reports || 0).toLocaleString('id-ID'),
-            icon: FileText,
-            description: 'Data pengujian, tidak termasuk laporan riil',
-            color: 'yellow',
-        },
+        
     ];
 
     function applyFilter(event) {
@@ -176,7 +170,7 @@ const exportSuffix = exportQuery ? `?${exportQuery}` : '';
 
         <a
             href={`/superadmin/laporan/excel${exportSuffix}`}
-            className="rounded-lg bg-green-700 text-white px-4 py-2 hover:bg-green-800"
+            className="rounded-lg bg-white text-green-800 border border-white px-4 py-2 font-semibold hover:bg-green-50"
         >
             Ekspor Excel
         </a>
@@ -319,13 +313,7 @@ const exportSuffix = exportQuery ? `?${exportQuery}` : '';
                                         <tr key={item.id}>
                                             <td>
                                                 <strong>{item.title}</strong>
-                                                {item.is_simulated && (
-                                                    <div className="mt-1">
-                                                        <span className="sf-status pending">
-                                                            DATA SIMULASI
-                                                        </span>
-                                                    </div>
-                                                )}
+                                                
                                             </td>
 
                                             <td>
@@ -386,12 +374,10 @@ const exportSuffix = exportQuery ? `?${exportQuery}` : '';
                 <div className="sf-note">
                     <CheckCircle2 size={17} />
                     <span>
-                        Ringkasan keuangan hanya menghitung transaksi donasi
-                        berhasil dan penyaluran riil. Data simulasi tetap
-                        ditampilkan pada daftar internal untuk keperluan
-                        pengujian, tetapi tidak masuk ke angka keuangan riil.
-                        Laporan yang dipublikasikan harus melalui persetujuan
-                        Superadmin.
+                    Ringkasan keuangan menghitung seluruh transaksi donasi
+                    berhasil dan penyaluran yang tercatat. Seluruh data
+                    ditampilkan dalam laporan dan dapat dipublikasikan
+                    setelah melalui persetujuan Superadmin.
                     </span>
                 </div>
             </div>

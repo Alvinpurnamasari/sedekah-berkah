@@ -96,7 +96,7 @@ export default function ReconciliationIndex({
             value: summary.total,
             icon: Receipt,
             color: 'blue',
-            description: 'Transaksi non-simulasi',
+            description: 'Seluruh transaksi',
         },
         {
             label: 'Cocok',

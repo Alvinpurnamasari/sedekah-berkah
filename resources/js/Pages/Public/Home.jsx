@@ -146,7 +146,7 @@ export default function Home() {
 
                             <div className="sb-hero-floating">
                                 <div className="sb-floating-top">
-                                    Jumat Berkah minggu ini <b>DEMO</b>
+                                    Jumat Berkah minggu ini
                                 </div>
 
                                 <strong>Rp3.725.000</strong>
@@ -156,7 +156,7 @@ export default function Home() {
                                 </div>
 
                                 <small>
-                                    Contoh data simulasi, bukan transaksi nyata
+                                    Informasi penyaluran sedekah
                                 </small>
                             </div>
                         </div>

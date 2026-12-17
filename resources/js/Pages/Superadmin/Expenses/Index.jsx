@@ -165,11 +165,11 @@ export default function Index({ expenses }) {
                                                     padding: '4px 8px',
                                                     borderRadius: 5,
                                                     fontWeight: 600,
-                                                    background: item.is_simulated ? '#fff7ed' : '#e8f7ee',
-                                                    color: item.is_simulated ? '#c2410c' : '#16734f',
+                                                    background: '#e8f7ee',
+                                                    color: '#16734f',
                                                 }}
                                             >
-                                                {item.is_simulated ? 'DATA SIMULASI' : 'DATA NYATA'}
+                                                TERCATAT
                                             </small>
                                             {item.expense_type === 'distribution_detail' && (
                                                 <small>
@@ -185,42 +185,36 @@ export default function Index({ expenses }) {
 
                                             {item.expense_type === 'distribution_detail' && item.distribution && (
                                                 <div className="se-budget-info">
-                                                {item.distribution.is_simulated ? (
-                                                    <strong>Data simulasi — bukan saldo nyata</strong>
-                                                ) : (
-                                                    <>
-                                                        <small>
-                                                            Status anggaran: {
-                                                                item.distribution.budget_status === 'approved'
-                                                                    ? 'Disetujui'
-                                                                    : 'Belum disetujui'
-                                                            }
-                                                        </small>
-                                            
-                                                        <small>
-                                                            Anggaran disetujui: {rupiah(item.distribution.approved_budget)}
-                                                        </small>
-                                            
-                                                        <small>
-                                                            Pengeluaran disetujui: {rupiah(item.distribution.approved_expenses_total)}
-                                                        </small>
-                                            
-                                                        <small>
-                                                            Pengajuan menunggu: {rupiah(item.distribution.pending_expenses_total)}
-                                                        </small>
-                                            
-                                                        <small>
-                                                            Sisa anggaran: {
-                                                                rupiah(
-                                                                    Number(item.distribution.approved_budget || 0)
-                                                                    - Number(item.distribution.approved_expenses_total || 0)
-                                                                    - Number(item.distribution.pending_expenses_total || 0)
-                                                                )
-                                                            }
-                                                        </small>
-                                                    </>
-                                                )}
-                                            </div>
+                                                    <small>
+                                                        Status anggaran: {
+                                                            item.distribution.budget_status === 'approved'
+                                                                ? 'Disetujui'
+                                                                : 'Belum disetujui'
+                                                        }
+                                                    </small>
+
+                                                    <small>
+                                                        Anggaran disetujui: {rupiah(item.distribution.approved_budget)}
+                                                    </small>
+
+                                                    <small>
+                                                        Pengeluaran disetujui: {rupiah(item.distribution.approved_expenses_total)}
+                                                    </small>
+
+                                                    <small>
+                                                        Pengajuan menunggu: {rupiah(item.distribution.pending_expenses_total)}
+                                                    </small>
+
+                                                    <small>
+                                                        Sisa anggaran: {
+                                                            rupiah(
+                                                                Number(item.distribution.approved_budget || 0)
+                                                                - Number(item.distribution.approved_expenses_total || 0)
+                                                                - Number(item.distribution.pending_expenses_total || 0)
+                                                            )
+                                                        }
+                                                    </small>
+                                                </div>
                                             )}
                                         </td>
                                         <td>
@@ -335,7 +329,7 @@ export default function Index({ expenses }) {
                     Pengajuan penyaluran berstatus Menunggu dan Disetujui
                     diperhitungkan dalam penggunaan anggaran agar tidak terjadi
                     pengajuan melebihi pagu. Pengajuan Ditolak tidak diperhitungkan.
-                    Data simulasi tidak memengaruhi saldo nyata.
+                    
                 </div>
             </div>
             {proofUrl && (
