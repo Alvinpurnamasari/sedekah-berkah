@@ -385,17 +385,10 @@
 
 .sf-allocation-table th:first-child,
 .sf-allocation-table td:first-child {
-    position: sticky;
-    left: 0;
+    position: static;
+    left: auto;
     min-width: 190px;
-    background: #fff;
-    z-index: 2;
-    box-shadow: 4px 0 7px rgba(24, 61, 50, 0.04);
-}
-
-.sf-allocation-table th:first-child {
-    background: #f7faf8;
-    z-index: 3;
+    box-shadow: none;
 }
 
 .sf-allocation-table th:nth-child(2),

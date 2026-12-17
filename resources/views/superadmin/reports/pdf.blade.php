@@ -195,66 +195,14 @@
                     <td>Rp {{ number_format($item->amount, 0, ',', '.') }}</td>
                 </tr>
             @empty
-                <tr><td colspan="4">Belum ada pengeluaran tambahan riil.</td></tr>
+                <tr><td colspan="4">Belum ada data pengeluaran pada filter ini..</td></tr>
             @endforelse
-        </tbody>
-    </table>
-
-    <h2 class="simulasi">Lampiran Data Simulasi — Bukan Transaksi Riil</h2>
-    <p class="simulasi">
-        Bagian ini hanya untuk pemeriksaan internal dan tidak termasuk ringkasan keuangan riil.
-    </p>
-
-    <table>
-        <thead>
-            <tr>
-                <th>Jenis</th>
-                <th>Nama / Kode</th>
-                <th>Program</th>
-                <th>Tanggal</th>
-                <th>Nominal / Biaya</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($simulatedDonations as $item)
-                <tr>
-                    <td>Donasi simulasi</td>
-                    <td>{{ $item->donation_code }}</td>
-                    <td>{{ $item->campaign?->title ?? '-' }}</td>
-                    <td>{{ optional($item->created_at)->format('d-m-Y') }}</td>
-                    <td>Rp {{ number_format($item->donation_amount, 0, ',', '.') }}</td>
-                </tr>
-            @endforeach
-
-            @foreach($simulatedDistributions as $item)
-                <tr>
-                    <td>Penyaluran simulasi</td>
-                    <td>{{ $item->title }}</td>
-                    <td>{{ $item->campaign?->title ?? '-' }}</td>
-                    <td>{{ optional($item->distribution_date)->format('d-m-Y') }}</td>
-                    <td>Rp {{ number_format($item->total_cost, 0, ',', '.') }}</td>
-                </tr>
-            @endforeach
-
-            @foreach($simulatedExpenses as $item)
-                <tr>
-                    <td>Pengeluaran simulasi</td>
-                    <td>{{ $item->expense_category }}</td>
-                    <td>{{ $item->campaign?->title ?? '-' }}</td>
-                    <td>{{ optional($item->created_at)->format('d-m-Y') }}</td>
-                    <td>Rp {{ number_format($item->amount, 0, ',', '.') }}</td>
-                </tr>
-            @endforeach
-
-            @if($simulatedDonations->isEmpty() && $simulatedDistributions->isEmpty() && $simulatedExpenses->isEmpty())
-                <tr><td colspan="5">Tidak ada data simulasi pada filter ini.</td></tr>
-            @endif
         </tbody>
     </table>
 
     <p class="note">
         Dokumen ini dibuat secara otomatis oleh sistem Sedekah Berkah.
-        Data riil dan data simulasi disajikan terpisah.
+        Laporan memuat data transaksi sesuai filter yang dipilih.
     </p>
 </body>
 </html>

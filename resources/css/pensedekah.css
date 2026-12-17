@@ -16,7 +16,6 @@
     color: var(--pd-text);
     font-family: Arial, sans-serif;
 }
-
 .pd-sidebar {
     width: 265px;
     flex-shrink: 0;
@@ -24,11 +23,16 @@
     border-right: 1px solid var(--pd-border);
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
     position: sticky;
     top: 0;
     height: 100vh;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
     z-index: 100;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
 }
 
 .pd-brand {

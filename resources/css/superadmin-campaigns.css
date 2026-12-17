@@ -408,11 +408,13 @@
 .sc-target-option {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    padding: 13px;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 16px;
     border: 1px solid #e3ebe5;
     border-radius: 10px;
     cursor: pointer;
+    text-align: left;
 }
 
 .sc-target-option:has(input:checked) {
@@ -421,8 +423,24 @@
 }
 
 .sc-target-option input {
-    margin-top: 3px;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    padding: 0;
     accent-color: #176747;
+    cursor: pointer;
+}
+
+.sc-target-option span {
+    flex: 1;
+    min-width: 0;
+    display: block;
+}
+
+.sc-target-option strong,
+.sc-target-option small {
+    display: block;
 }
 
 .sc-target-option strong,
